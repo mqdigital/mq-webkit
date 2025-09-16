@@ -1,0 +1,1204 @@
+openapi: 3.0.0
+info:
+  title: WebKit CLI API
+  description: Internal API contracts for WebKit CLI operations
+  version: 1.0.0
+
+paths:
+  /projects:
+    post:
+      summary: Create a new WebKit project
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Project created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          description: Invalid request parameters
+        '409':
+          description: Project already exists
+
+  /projects/{projectId}:
+    get:
+      summary: Get project information
+      operationId: getProject
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Project information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '404':
+          description: Project not found
+
+    put:
+      summary: Update project configuration
+      operationId: updateProject
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Project updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '404':
+          description: Project not found
+
+  /projects/{projectId}/components:
+    post:
+      summary: Add a component to a project
+      operationId: addComponent
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddComponentRequest'
+      responses:
+        '201':
+          description: Component added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentResponse'
+        '400':
+          description: Invalid component or configuration
+        '404':
+          description: Project not found
+        '409':
+          description: Component already exists
+
+    get:
+      summary: List project components
+      operationId: listComponents
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of components
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ComponentResponse'
+
+  /projects/{projectId}/components/{componentId}:
+    put:
+      summary: Update a component in a project
+      operationId: updateComponent
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: componentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateComponentRequest'
+      responses:
+        '200':
+          description: Component updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComponentResponse'
+        '404':
+          description: Project or component not found
+
+    delete:
+      summary: Remove a component from a project
+      operationId: removeComponent
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: componentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Component removed successfully
+        '404':
+          description: Project or component not found
+
+  /templates:
+    get:
+      summary: List available templates
+      operationId: listTemplates
+      responses:
+        '200':
+          description: List of available templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TemplateResponse'
+
+  /templates/{templateId}:
+    get:
+      summary: Get template details
+      operationId: getTemplate
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Template details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateResponse'
+        '404':
+          description: Template not found
+
+  /components:
+    get:
+      summary: List available components
+      operationId: listAvailableComponents
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [content, ui, utility, cms]
+      responses:
+        '200':
+          description: List of available components
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailableComponentResponse'
+
+  /components/{componentId}:
+    get:
+      summary: Get component details
+      operationId: getComponent
+      parameters:
+        - name: componentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Component details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailableComponentResponse'
+        '404':
+          description: Component not found
+
+  /projects/{projectId}/dependencies:
+    get:
+      summary: List project dependencies
+      operationId: listDependencies
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [production, development, peer, optional]
+      responses:
+        '200':
+          description: List of project dependencies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectDependencyResponse'
+
+    post:
+      summary: Add dependency to project
+      operationId: addDependency
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDependencyRequest'
+      responses:
+        '201':
+          description: Dependency added successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDependencyResponse'
+        '400':
+          description: Invalid dependency or conflict
+        '404':
+          description: Project not found
+
+    put:
+      summary: Update project dependencies
+      operationId: updateDependencies
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDependenciesRequest'
+      responses:
+        '200':
+          description: Dependencies updated successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectDependencyResponse'
+        '404':
+          description: Project not found
+
+  /projects/{projectId}/dependencies/{dependencyName}:
+    delete:
+      summary: Remove dependency from project
+      operationId: removeDependency
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: dependencyName
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Dependency removed successfully
+        '404':
+          description: Project or dependency not found
+
+  /projects/{projectId}/code-quality:
+    get:
+      summary: Get code quality configuration
+      operationId: getCodeQualityConfig
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Code quality configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeQualityConfigResponse'
+        '404':
+          description: Project not found
+
+    put:
+      summary: Update code quality configuration
+      operationId: updateCodeQualityConfig
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeQualityConfigRequest'
+      responses:
+        '200':
+          description: Code quality configuration updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeQualityConfigResponse'
+        '404':
+          description: Project not found
+
+  /projects/{projectId}/format:
+    post:
+      summary: Format project code using ultracite
+      operationId: formatProject
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FormatRequest'
+      responses:
+        '200':
+          description: Code formatted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FormatResponse'
+        '404':
+          description: Project not found
+
+  /projects/{projectId}/lint:
+    post:
+      summary: Lint project code using ultracite
+      operationId: lintProject
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LintRequest'
+      responses:
+        '200':
+          description: Code linted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LintResponse'
+        '404':
+          description: Project not found
+
+  /projects/{projectId}/upgrade:
+    post:
+      summary: Upgrade CLI components
+      operationId: upgradeComponents
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpgradeRequest'
+      responses:
+        '200':
+          description: Components upgraded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpgradeResponse'
+        '404':
+          description: Project not found
+
+components:
+  schemas:
+    CreateProjectRequest:
+      type: object
+      required:
+        - name
+        - template
+      properties:
+        name:
+          type: string
+          description: Project name
+          minLength: 3
+          pattern: '^[a-z0-9-]+$'
+        description:
+          type: string
+          description: Project description
+        template:
+          type: string
+          description: Template ID to use
+        config:
+          $ref: '#/components/schemas/ProjectConfig'
+
+    UpdateProjectRequest:
+      type: object
+      properties:
+        config:
+          $ref: '#/components/schemas/ProjectConfig'
+        version:
+          type: string
+          description: Target WebKit version
+
+    ProjectConfig:
+      type: object
+      properties:
+        theme:
+          $ref: '#/components/schemas/ThemeConfig'
+        cms:
+          $ref: '#/components/schemas/CMSConfig'
+        deployment:
+          $ref: '#/components/schemas/DeploymentConfig'
+        analytics:
+          $ref: '#/components/schemas/AnalyticsConfig'
+        performance:
+          $ref: '#/components/schemas/PerformanceConfig'
+
+    ThemeConfig:
+      type: object
+      properties:
+        primary:
+          type: string
+          description: Primary color
+        secondary:
+          type: string
+          description: Secondary color
+        accent:
+          type: string
+          description: Accent color
+        base:
+          type: string
+          enum: [light, dark, auto]
+          default: light
+        radius:
+          type: string
+          default: default
+        customColors:
+          type: object
+          additionalProperties:
+            type: string
+        fonts:
+          $ref: '#/components/schemas/FontConfig'
+
+    FontConfig:
+      type: object
+      properties:
+        heading:
+          type: string
+        body:
+          type: string
+        mono:
+          type: string
+
+    CMSConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        collections:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionConfig'
+        admin:
+          $ref: '#/components/schemas/AdminConfig'
+        apiUrl:
+          type: string
+          format: uri
+
+    CollectionConfig:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldConfig'
+
+    FieldConfig:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [text, richText, number, date, boolean, select, relation]
+        required:
+          type: boolean
+          default: false
+        options:
+          type: array
+          items:
+            type: string
+
+    AdminConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        path:
+          type: string
+          default: /admin
+
+    DeploymentConfig:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum: [cloudflare, vercel, netlify]
+          default: cloudflare
+        environment:
+          type: string
+          enum: [production, staging, development]
+          default: production
+
+    AnalyticsConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        provider:
+          type: string
+          enum: [umami, google, none]
+          default: umami
+        trackingId:
+          type: string
+        selfHosted:
+          type: boolean
+          default: false
+
+    PerformanceConfig:
+      type: object
+      properties:
+        optimizeImages:
+          type: boolean
+          default: true
+        enableCache:
+          type: boolean
+          default: true
+        minifyCss:
+          type: boolean
+          default: true
+        minifyJs:
+          type: boolean
+          default: true
+
+    AddComponentRequest:
+      type: object
+      required:
+        - componentId
+      properties:
+        componentId:
+          type: string
+          description: Component ID to add
+        version:
+          type: string
+          description: Specific version to install
+        config:
+          type: object
+          description: Component-specific configuration
+
+    UpdateComponentRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          description: Target version
+        config:
+          type: object
+          description: Updated configuration
+        preserveCustomizations:
+          type: boolean
+          default: true
+
+    ProjectResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        config:
+          $ref: '#/components/schemas/ProjectConfig'
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentResponse'
+        template:
+          $ref: '#/components/schemas/TemplateResponse'
+
+    ComponentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: string
+        category:
+          type: string
+          enum: [content, ui, utility, cms]
+        description:
+          type: string
+        installDate:
+          type: string
+          format: date-time
+        lastUpdate:
+          type: string
+          format: date-time
+        config:
+          type: object
+
+    TemplateResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: string
+        description:
+          type: string
+        screenshot:
+          type: string
+          format: uri
+        previewUrl:
+          type: string
+          format: uri
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/PageResponse'
+
+    PageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        path:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+
+    AvailableComponentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: string
+        category:
+          type: string
+          enum: [content, ui, utility, cms]
+        description:
+          type: string
+        dependencies:
+          type: array
+          items:
+            type: string
+        configSchema:
+          type: object
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentFile'
+
+    ComponentFile:
+      type: object
+      properties:
+        path:
+          type: string
+        type:
+          type: string
+          enum: [component, page, style, config, script]
+        overwrite:
+          type: boolean
+          default: true
+        immutable:
+          type: boolean
+          default: false
+
+    ProjectDependencyResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: string
+        type:
+          type: string
+          enum: [production, development, peer, optional]
+        source:
+          type: string
+          enum: [template, component, user, cli]
+        required:
+          type: boolean
+        lastChecked:
+          type: string
+          format: date-time
+        updateAvailable:
+          type: boolean
+        vulnerabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vulnerability'
+
+    Vulnerability:
+      type: object
+      properties:
+        id:
+          type: string
+        severity:
+          type: string
+          enum: [error, warning, info]
+        description:
+          type: string
+        affectedVersions:
+          type: array
+          items:
+            type: string
+        fixedVersion:
+          type: string
+        cveId:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+
+    AddDependencyRequest:
+      type: object
+      required:
+        - name
+        - version
+        - type
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+        type:
+          type: string
+          enum: [production, development, peer, optional]
+        required:
+          type: boolean
+          default: false
+
+    UpdateDependenciesRequest:
+      type: object
+      properties:
+        dependencies:
+          type: array
+          items:
+            $ref: '#/components/schemas/DependencyUpdateItem'
+        strategy:
+          type: string
+          enum: [latest, safe, patch]
+
+    DependencyUpdateItem:
+      type: object
+      properties:
+        name:
+          type: string
+        targetVersion:
+          type: string
+        type:
+          type: string
+          enum: [production, development, peer, optional]
+
+    CodeQualityConfigRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        formatter:
+          $ref: '#/components/schemas/FormatterConfig'
+        linter:
+          $ref: '#/components/schemas/LinterConfig'
+        preCommit:
+          $ref: '#/components/schemas/PreCommitConfig'
+        ciIntegration:
+          $ref: '#/components/schemas/CIIntegrationConfig'
+
+    CodeQualityConfigResponse:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        formatter:
+          $ref: '#/components/schemas/FormatterConfig'
+        linter:
+          $ref: '#/components/schemas/LinterConfig'
+        preCommit:
+          $ref: '#/components/schemas/PreCommitConfig'
+        ciIntegration:
+          $ref: '#/components/schemas/CIIntegrationConfig'
+
+    FormatterConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormatterRule'
+        ignorePatterns:
+          type: array
+          items:
+            type: string
+        fileTypes:
+          type: array
+          items:
+            type: string
+        enforceOnCommit:
+          type: boolean
+          default: true
+        autoFix:
+          type: boolean
+          default: true
+
+    LinterConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinterRule'
+        severity:
+          type: string
+          enum: [error, warning, info, off]
+          default: warning
+        ignorePatterns:
+          type: array
+          items:
+            type: string
+        fileTypes:
+          type: array
+          items:
+            type: string
+        failOnError:
+          type: boolean
+          default: true
+
+    FormatterRule:
+      type: object
+      properties:
+        name:
+          type: string
+        enabled:
+          type: boolean
+        config:
+          type: object
+        severity:
+          type: string
+          enum: [error, warning, info]
+          default: warning
+
+    LinterRule:
+      type: object
+      properties:
+        name:
+          type: string
+        enabled:
+          type: boolean
+        config:
+          type: object
+        severity:
+          type: string
+          enum: [error, warning, info, off]
+          default: warning
+
+    PreCommitConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        hooks:
+          type: array
+          items:
+            type: string
+          default: ['format', 'lint']
+        allowBypass:
+          type: boolean
+          default: false
+
+    CIIntegrationConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          default: true
+        failOnError:
+          type: boolean
+          default: true
+        reportFormat:
+          type: string
+          enum: [json, junit, html]
+          default: json
+
+    FormatRequest:
+      type: object
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+        dryRun:
+          type: boolean
+          default: false
+        check:
+          type: boolean
+          default: false
+
+    FormatResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        formattedFiles:
+          type: array
+          items:
+            type: string
+        errorFiles:
+          type: array
+          items:
+            type: string
+        executionTime:
+          type: number
+
+    LintRequest:
+      type: object
+      properties:
+        paths:
+          type: array
+          items:
+            type: string
+        fix:
+          type: boolean
+          default: false
+        maxWarnings:
+          type: integer
+          default: 0
+
+    LintResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        errors:
+          type: integer
+        warnings:
+          type: integer
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/LintFileResult'
+        executionTime:
+          type: number
+
+    LintFileResult:
+      type: object
+      properties:
+        path:
+          type: string
+        errors:
+          type: integer
+        warnings:
+          type: integer
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/LintMessage'
+
+    LintMessage:
+      type: object
+      properties:
+        ruleId:
+          type: string
+        severity:
+          type: string
+          enum: [error, warning, info]
+        message:
+          type: string
+        line:
+          type: integer
+        column:
+          type: integer
+        endLine:
+          type: integer
+        endColumn:
+          type: integer
+
+    UpgradeRequest:
+      type: object
+      properties:
+        components:
+          type: array
+          items:
+            type: object
+            properties:
+              componentId:
+                type: string
+              targetVersion:
+                type: string
+              strategy:
+                type: string
+                enum: [preserve, merge, overwrite, manual]
+                default: preserve
+        strategy:
+          type: string
+          enum: [preserve, merge, overwrite, manual]
+          default: preserve
+        backup:
+          type: boolean
+          default: true
+
+    UpgradeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        upgradedComponents:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpgradeResult'
+        failedComponents:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpgradeResult'
+        conflicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/UpgradeConflict'
+        executionTime:
+          type: number
+
+    UpgradeResult:
+      type: object
+      properties:
+        componentId:
+          type: string
+        fromVersion:
+          type: string
+        toVersion:
+          type: string
+        status:
+          type: string
+          enum: [success, failed, skipped]
+        message:
+          type: string
+        preservedCustomizations:
+          type: integer
+
+    UpgradeConflict:
+      type: object
+      properties:
+        componentId:
+          type: string
+        path:
+          type: string
+        type:
+          type: string
+          enum: [file, config, dependency]
+        description:
+          type: string
+        resolution:
+          type: string
+          enum: [auto, manual, skipped]
