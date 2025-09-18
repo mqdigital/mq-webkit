@@ -4,6 +4,7 @@ import { join, dirname } from 'node:path';
 import { z } from 'zod';
 import chalk from 'chalk';
 import { execSync } from 'node:child_process';
+import inquirer from 'inquirer';
 import { ProjectConfig } from '../models/project-config.js';
 import { TemplateConfig } from '../models/template-config.js';
 
@@ -237,46 +238,104 @@ export class TemplateService {
 		console.log(chalk.cyan(`📋 Template: ${template.name}`));
 		console.log(chalk.cyan(`📍 Target: ${projectPath}`));
 
-		// Create project directory
-		mkdirSync(projectPath, { recursive: true });
+		// Use official SvelteKit create command
+		console.log(chalk.blue('📦 Creating SvelteKit project...'));
 
-		// Create project structure
-		await this.createProjectStructure(projectPath, projectName, template);
+		// Change to parent directory to create project
+		const originalDir = process.cwd();
+		process.chdir(targetDir);
 
-		// Create package.json
-		await this.createPackageJson(projectPath, projectName, template);
+		try {
+			// Create SvelteKit project with minimal template and TypeScript
+			const svCreateCmd = `bunx sv create ${projectName} --template minimal --types ts --no-install --no-add-ons`;
+			execSync(svCreateCmd, { stdio: 'inherit' });
 
-		// Create configuration files
-		await this.createConfigFiles(projectPath, projectName, template);
+			// Change to project directory
+			process.chdir(join(targetDir, projectName));
 
-		// Create basic source files
-		await this.createSourceFiles(projectPath, template);
-
-		// Create webkit config
-		const webkitConfig = this.createWebkitConfig(projectName, template);
-		writeFileSync(join(projectPath, 'webkit.config.json'), JSON.stringify(webkitConfig, null, 2));
-
-		// Install dependencies if not skipped
-		if (!options.skipInstall) {
-			console.log(chalk.blue('📦 Installing dependencies...'));
-			execSync('bun install', { cwd: projectPath, stdio: 'inherit' });
-		}
-
-		// Initialize git if not skipped
-		if (!options.skipGit) {
-			try {
-				execSync('git init', { cwd: projectPath, stdio: 'ignore' });
-				execSync('git add .', { cwd: projectPath, stdio: 'ignore' });
-				execSync('git commit -m "Initial commit: WebKit project setup"', { cwd: projectPath, stdio: 'ignore' });
-				console.log(chalk.green('✅ Git repository initialized'));
-			} catch (error) {
-				console.log(chalk.yellow('⚠️  Git initialization failed - you may need to initialize manually'));
+			// Install dependencies if not skipped
+			if (!options.skipInstall) {
+				console.log(chalk.blue('📦 Installing dependencies...'));
+				execSync('bun install', { stdio: 'inherit' });
 			}
+
+			// Create webkit config
+			const webkitConfig = this.createWebkitConfig(projectName, template);
+			writeFileSync(join(targetDir, projectName, 'webkit.config.json'), JSON.stringify(webkitConfig, null, 2));
+
+			// Theme setup workflow
+			console.log(chalk.blue('🎨 Setting up theme...'));
+			console.log(chalk.cyan('📋 Theme options:'));
+			console.log(chalk.yellow('1. Generate custom theme using DaisyUI theme generator'));
+			console.log(chalk.yellow('2. Use default theme'));
+			console.log(chalk.yellow('3. Skip theme setup (configure later)'));
+
+			const { themeChoice } = await inquirer.prompt([
+				{
+					type: 'list',
+					name: 'themeChoice',
+					message: 'What would you like to do for theming?',
+					choices: [
+						{ name: 'Generate custom theme (recommended)', value: 'custom' },
+						{ name: 'Use default theme', value: 'default' },
+						{ name: 'Skip for now', value: 'skip' }
+					]
+				}
+			]);
+
+			if (themeChoice === 'custom') {
+				console.log(chalk.blue('🎨 We\'ll help you create a custom theme after project setup is complete.'));
+				console.log(chalk.cyan('💡 Run these commands after setup:'));
+				console.log(chalk.yellow(`1. cd ${projectName}`));
+				console.log(chalk.yellow('2. webkit theme create'));
+			} else if (themeChoice === 'default') {
+				console.log(chalk.green('✅ Default theme will be applied.'));
+			}
+
+			// Add WebKit as a dependency
+			console.log(chalk.blue('🔧 Adding WebKit package...'));
+			try {
+				execSync('bun add @webkit/cli', { stdio: 'inherit' });
+				console.log(chalk.green('✅ WebKit package added successfully'));
+			} catch (error) {
+				console.log(chalk.yellow('⚠️  Could not install @webkit/cli from npm registry'));
+				console.log(chalk.yellow('This is expected during development. To use WebKit locally:'));
+				console.log(chalk.yellow(`1. cd ${projectName}`));
+				console.log(chalk.yellow('2. bun add /path/to/webkit (local development)'));
+			}
+
+			// Initialize git if not skipped
+			if (!options.skipGit) {
+				try {
+					execSync('git init', { stdio: 'ignore' });
+					execSync('git add .', { stdio: 'ignore' });
+					execSync('git commit -m "Initial commit: WebKit project setup"', { stdio: 'ignore' });
+					console.log(chalk.green('✅ Git repository initialized'));
+				} catch (error) {
+					console.log(chalk.yellow('⚠️  Git initialization failed - you may need to initialize manually'));
+				}
+			}
+
+		} finally {
+			// Restore original working directory
+			process.chdir(originalDir);
 		}
+
+		// Module suggestions
+		console.log(chalk.blue('\n📦 Ready to add functionality?'));
+		console.log(chalk.cyan('🔧 Available modules:'));
+		console.log(chalk.yellow('• webkit module install blog    - Complete blog system'));
+		console.log(chalk.yellow('• webkit module install contact  - Contact form with validation'));
+		console.log(chalk.yellow('• webkit module install projects - Project portfolio'));
+		console.log(chalk.yellow('• webkit module install case-studies - Case study system'));
+		console.log(chalk.yellow('• webkit module install gallery  - Image gallery'));
+		console.log(chalk.yellow('• webkit module install faq      - FAQ system'));
+		console.log(chalk.cyan('\n💡 Run these commands to get started:'));
+		console.log(chalk.yellow(`1. cd ${projectName}`));
+		console.log(chalk.yellow('2. webkit module install <module-name>'));
 
 		// Success message is handled by the init command
-
-		return webkitConfig;
+		return this.createWebkitConfig(projectName, template);
 	}
 
 	/**

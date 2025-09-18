@@ -70,6 +70,30 @@ program
 		await template(action, templateName, options);
 	});
 
+// Theme management command
+program
+	.command('theme')
+	.description('Manage website themes using DaisyUI')
+	.argument('<action>', 'Action to perform (create, apply, list, remove, current)')
+	.argument('[theme-name]', 'Theme name')
+	.action(async (action, themeName, options) => {
+		const { theme } = await import('./commands/theme.ts');
+		await theme(action, themeName, options);
+	});
+
+// Module management command
+program
+	.command('module')
+	.description('Manage functionality modules (blog, contact, projects, etc.)')
+	.argument('<action>', 'Action to perform (install, uninstall, list, info, installed)')
+	.argument('[module-name]', 'Module name')
+	.option('-f, --force', 'Force operation')
+	.option('--skip-dependencies', 'Skip installing dependencies')
+	.action(async (action, moduleName, options) => {
+		const { module } = await import('./commands/module.ts');
+		await module(action, moduleName, options);
+	});
+
 // Component management commands
 program
 	.command('component')
