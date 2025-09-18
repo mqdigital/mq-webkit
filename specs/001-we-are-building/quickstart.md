@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Node.js 18+
-- npm or yarn
+- bun package manager
 - Git account for repository management
 - Cloudflare account for deployment (optional)
 
@@ -11,15 +11,15 @@
 
 ### Global Installation
 ```bash
-npm install -g @webkit/cli
+bun install -g @webkit/cli
 ```
 
 ### Local Development
 ```bash
 git clone https://github.com/your-org/webkit.git
 cd webkit
-npm install
-npm link
+bun install
+bun link
 ```
 
 ## Creating Your First Project
@@ -104,6 +104,12 @@ webkit component update blog
 webkit component remove contact-form
 ```
 
+### Upgrade CLI Components
+```bash
+webkit upgrade
+```
+*Note: CLI components are left untouched for seamless upgrades while preserving your customizations.*
+
 ## Configuration
 
 ### Project Configuration
@@ -130,11 +136,42 @@ Edit `webkit.config.json`:
 ### Theme Customization
 Edit `src/app.css`:
 ```css
-:root {
-  --wk-primary: #3b82f6;
-  --wk-secondary: #6b7280;
-  --wk-accent: #10b981;
+
+@plugin "daisyui/theme" {
+  name: "light";
+  default: false;
+  prefersdark: false;
+  color-scheme: "light";
+  --color-base-100: oklch(100% 0 0);
+  --color-base-200: oklch(98% 0 0);
+  --color-base-300: oklch(95% 0 0);
+  --color-base-content: oklch(21% 0.006 285.885);
+  --color-primary: oklch(45% 0.24 277.023);
+  --color-primary-content: oklch(93% 0.034 272.788);
+  --color-secondary: oklch(65% 0.241 354.308);
+  --color-secondary-content: oklch(94% 0.028 342.258);
+  --color-accent: oklch(77% 0.152 181.912);
+  --color-accent-content: oklch(38% 0.063 188.416);
+  --color-neutral: oklch(14% 0.005 285.823);
+  --color-neutral-content: oklch(92% 0.004 286.32);
+  --color-info: oklch(74% 0.16 232.661);
+  --color-info-content: oklch(29% 0.066 243.157);
+  --color-success: oklch(76% 0.177 163.223);
+  --color-success-content: oklch(37% 0.077 168.94);
+  --color-warning: oklch(82% 0.189 84.429);
+  --color-warning-content: oklch(41% 0.112 45.904);
+  --color-error: oklch(71% 0.194 13.428);
+  --color-error-content: oklch(27% 0.105 12.094);
+  --radius-selector: 0.25rem;
+  --radius-field: 0rem;
+  --radius-box: 0.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 0.5px;
+  --depth: 0;
+  --noise: 0;
 }
+
 ```
 
 ## Development Workflow
@@ -390,6 +427,65 @@ webkit seed
 - Write component tests
 - Use consistent naming conventions
 - Document your code
+
+## Dependency Management
+
+### Check for Outdated Dependencies
+```bash
+webkit deps check
+```
+
+### Update All Dependencies
+```bash
+webkit deps update
+```
+
+### Add a Specific Dependency
+```bash
+webkit deps add <package-name>
+```
+
+### Remove a Dependency
+```bash
+webkit deps remove <package-name>
+```
+
+## Code Quality Tools
+
+### Format Code with ultracite
+```bash
+webkit format
+```
+
+### Lint Code
+```bash
+webkit lint
+```
+
+### Format and Lint in One Command
+```bash
+webkit format && webkit lint
+```
+
+### Configure Code Quality Rules
+Edit `webkit.config.json`:
+```json
+{
+  "codeQuality": {
+    "enabled": true,
+    "formatter": {
+      "rules": [],
+      "ignorePatterns": ["node_modules/", "dist/"],
+      "autoFix": true
+    },
+    "linter": {
+      "rules": [],
+      "severity": "warning",
+      "failOnError": false
+    }
+  }
+}
+```
 
 ## Next Steps
 

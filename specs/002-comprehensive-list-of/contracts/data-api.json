@@ -1,0 +1,507 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "External Data API",
+    "version": "1.0.0",
+    "description": "API contracts for external data file system"
+  },
+  "components": {
+    "schemas": {
+      "ExternalData": {
+        "type": "object",
+        "required": ["navigation", "social", "contact", "features", "testimonials", "company"],
+        "properties": {
+          "navigation": {
+            "$ref": "#/components/schemas/NavigationData"
+          },
+          "social": {
+            "$ref": "#/components/schemas/SocialData"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactData"
+          },
+          "features": {
+            "$ref": "#/components/schemas/FeatureData"
+          },
+          "testimonials": {
+            "$ref": "#/components/schemas/TestimonialData"
+          },
+          "company": {
+            "$ref": "#/components/schemas/CompanyData"
+          }
+        }
+      },
+      "NavigationData": {
+        "type": "object",
+        "required": ["main", "footer", "mobile"],
+        "properties": {
+          "main": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavItem"
+            },
+            "description": "Main navigation menu items"
+          },
+          "footer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavItem"
+            },
+            "description": "Footer navigation menu items"
+          },
+          "mobile": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavItem"
+            },
+            "description": "Mobile navigation menu items"
+          },
+          "breadcrumbs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BreadcrumbItem"
+            },
+            "description": "Breadcrumb navigation items"
+          }
+        }
+      },
+      "NavItem": {
+        "type": "object",
+        "required": ["id", "label", "href"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique navigation item identifier"
+          },
+          "label": {
+            "type": "string",
+            "description": "Display label for navigation item"
+          },
+          "href": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL for navigation item"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Icon identifier for navigation item"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavItem"
+            },
+            "description": "Child navigation items for dropdown menus"
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether this item is currently active"
+          },
+          "badge": {
+            "type": "string",
+            "description": "Badge text to display alongside navigation item"
+          }
+        }
+      },
+      "BreadcrumbItem": {
+        "type": "object",
+        "required": ["id", "label", "href"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique breadcrumb identifier"
+          },
+          "label": {
+            "type": "string",
+            "description": "Display label for breadcrumb"
+          },
+          "href": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL for breadcrumb item"
+          }
+        }
+      },
+      "SocialData": {
+        "type": "object",
+        "required": ["platforms", "profiles"],
+        "properties": {
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialPlatform"
+            },
+            "description": "Available social media platforms"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialProfile"
+            },
+            "description": "Social media profile links"
+          }
+        }
+      },
+      "SocialPlatform": {
+        "type": "object",
+        "required": ["id", "name", "icon", "color", "urlTemplate"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Platform identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Platform display name"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Icon identifier for platform"
+          },
+          "color": {
+            "type": "string",
+            "description": "Brand color for platform"
+          },
+          "urlTemplate": {
+            "type": "string",
+            "description": "URL template with {username} placeholder"
+          }
+        }
+      },
+      "SocialProfile": {
+        "type": "object",
+        "required": ["platform", "username", "url", "isActive"],
+        "properties": {
+          "platform": {
+            "type": "string",
+            "description": "Platform identifier"
+          },
+          "username": {
+            "type": "string",
+            "description": "Username on platform"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Full URL to profile"
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Whether this profile is active"
+          }
+        }
+      },
+      "ContactData": {
+        "type": "object",
+        "required": ["email", "phone", "address", "hours"],
+        "properties": {
+          "email": {
+            "$ref": "#/components/schemas/ContactEmail"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/ContactPhone"
+          },
+          "address": {
+            "$ref": "#/components/schemas/ContactAddress"
+          },
+          "hours": {
+            "$ref": "#/components/schemas/ContactHours"
+          },
+          "form": {
+            "$ref": "#/components/schemas/ContactForm"
+          }
+        }
+      },
+      "ContactEmail": {
+        "type": "object",
+        "required": ["address", "display"],
+        "properties": {
+          "address": {
+            "type": "string",
+            "format": "email",
+            "description": "Email address"
+          },
+          "display": {
+            "type": "string",
+            "description": "Display text for email link"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Default email subject"
+          }
+        }
+      },
+      "ContactPhone": {
+        "type": "object",
+        "required": ["number", "display"],
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "Phone number"
+          },
+          "display": {
+            "type": "string",
+            "description": "Display text for phone number"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["mobile", "landline", "toll-free"],
+            "description": "Phone type"
+          }
+        }
+      },
+      "ContactAddress": {
+        "type": "object",
+        "required": ["street", "city", "state", "zip", "country"],
+        "properties": {
+          "street": {
+            "type": "string",
+            "description": "Street address"
+          },
+          "city": {
+            "type": "string",
+            "description": "City"
+          },
+          "state": {
+            "type": "string",
+            "description": "State or province"
+          },
+          "zip": {
+            "type": "string",
+            "description": "ZIP or postal code"
+          },
+          "country": {
+            "type": "string",
+            "description": "Country"
+          },
+          "googleMapsUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Google Maps URL"
+          }
+        }
+      },
+      "FeatureData": {
+        "type": "object",
+        "required": ["features", "categories"],
+        "properties": {
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Feature"
+            },
+            "description": "List of features"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureCategory"
+            },
+            "description": "Feature categories"
+          }
+        }
+      },
+      "Feature": {
+        "type": "object",
+        "required": ["id", "title", "description", "icon", "category", "benefits"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Feature identifier"
+          },
+          "title": {
+            "type": "string",
+            "description": "Feature title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Feature description"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Icon identifier"
+          },
+          "category": {
+            "type": "string",
+            "description": "Category identifier"
+          },
+          "benefits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of benefits"
+          },
+          "image": {
+            "type": "string",
+            "description": "Feature image URL"
+          },
+          "demoUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Demo URL for feature"
+          }
+        }
+      },
+      "FeatureCategory": {
+        "type": "object",
+        "required": ["id", "name", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Category identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Category display name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Category description"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Category icon"
+          },
+          "color": {
+            "type": "string",
+            "description": "Category color theme"
+          }
+        }
+      },
+      "TestimonialData": {
+        "type": "object",
+        "required": ["testimonials", "ratings"],
+        "properties": {
+          "testimonials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Testimonial"
+            },
+            "description": "Customer testimonials"
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rating"
+            },
+            "description": "Product ratings"
+          }
+        }
+      },
+      "Testimonial": {
+        "type": "object",
+        "required": ["id", "name", "role", "company", "content", "rating", "verified", "date"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Testimonial identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Customer name"
+          },
+          "role": {
+            "type": "string",
+            "description": "Customer role"
+          },
+          "company": {
+            "type": "string",
+            "description": "Customer company"
+          },
+          "content": {
+            "type": "string",
+            "description": "Testimonial content"
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Star rating (1-5)"
+          },
+          "avatar": {
+            "type": "string",
+            "description": "Customer avatar URL"
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "Whether testimonial is verified"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Testimonial date"
+          }
+        }
+      },
+      "Rating": {
+        "type": "object",
+        "required": ["category", "average", "count", "distribution"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Rating category"
+          },
+          "average": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Average rating"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total number of ratings"
+          },
+          "distribution": {
+            "type": "object",
+            "description": "Rating distribution (1-5 stars)"
+          }
+        }
+      },
+      "CompanyData": {
+        "type": "object",
+        "required": ["name", "tagline", "description", "founded", "size"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Company name"
+          },
+          "tagline": {
+            "type": "string",
+            "description": "Company tagline"
+          },
+          "description": {
+            "type": "string",
+            "description": "Company description"
+          },
+          "founded": {
+            "type": "integer",
+            "description": "Year founded"
+          },
+          "size": {
+            "type": "string",
+            "description": "Company size (e.g., '50-100 employees')"
+          },
+          "industry": {
+            "type": "string",
+            "description": "Industry sector"
+          },
+          "location": {
+            "type": "string",
+            "description": "Headquarters location"
+          },
+          "website": {
+            "type": "string",
+            "format": "uri",
+            "description": "Company website URL"
+          },
+          "logo": {
+            "type": "string",
+            "description": "Company logo URL"
+          }
+        }
+      }
+    }
+  }
+}

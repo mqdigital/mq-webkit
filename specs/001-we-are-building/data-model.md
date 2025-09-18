@@ -72,6 +72,7 @@ Configuration for a WebKit project.
 - `deployment`: DeploymentConfig - Deployment configuration
 - `analytics`: AnalyticsConfig - Analytics configuration
 - `performance`: PerformanceConfig - Performance settings
+- `packageManager`: PackageManagerConfig - Package manager configuration
 
 ### 5. ThemeConfig
 Theme configuration using Daisy UI.
@@ -186,7 +187,22 @@ File included in a component.
 - `overwrite`: boolean - Whether to overwrite on update
 - `immutable`: boolean - Whether file should remain untouched during upgrades
 
-### 14. Vulnerability
+### 14. PackageManagerConfig
+Package manager configuration for the project.
+
+**Fields**:
+- `type`: PackageManagerType - Package manager type (always "bun")
+- `lockFile`: boolean - Whether to generate lock file
+- `registry`: string - Package registry URL
+- `scripts`: Record<string, string> - Custom scripts
+- `devDependencies`: string[] - Development dependencies
+- `installOptions`: PackageManagerOptions - Installation options
+
+**Validation**:
+- `type`: Required, must be "bun"
+- `lockFile`: Required, default true
+
+### 15. Vulnerability
 Security vulnerability information.
 
 **Fields**:
@@ -198,7 +214,7 @@ Security vulnerability information.
 - `cveId`: string - CVE identifier
 - `publishedAt`: DateTime - Publication date
 
-### 15. DependencyConflict
+### 16. DependencyConflict
 Dependency conflict information.
 
 **Fields**:
@@ -208,7 +224,7 @@ Dependency conflict information.
 - `conflictingPackage`: string - Conflicting package
 - `resolution`: ConflictResolution - Resolution strategy
 
-### 16. DependencyUpdateItem
+### 17. DependencyUpdateItem
 Individual dependency update item.
 
 **Fields**:
@@ -218,7 +234,7 @@ Individual dependency update item.
 - `type`: DependencyType - Dependency type
 - `resolution`: UpdateResolution - Update resolution
 
-### 17. FormatterRule
+### 18. FormatterRule
 Code formatting rule.
 
 **Fields**:
@@ -227,7 +243,7 @@ Code formatting rule.
 - `config`: Record<string, any> - Rule configuration
 - `severity`: SeverityLevel - Rule severity
 
-### 18. LinterRule
+### 19. LinterRule
 Code linting rule.
 
 **Fields**:
@@ -236,7 +252,7 @@ Code linting rule.
 - `config`: Record<string, any> - Rule configuration
 - `severity`: SeverityLevel - Rule severity
 
-### 8. Page
+### 20. Page
 Website page definition.
 
 **Fields**:
@@ -249,7 +265,7 @@ Website page definition.
 - `components`: ComponentRef[] - Page components
 - `meta`: PageMeta - Meta tags and SEO data
 
-### 19. Customization
+### 21. Customization
 User customization applied to a component.
 
 **Fields**:
@@ -261,9 +277,6 @@ User customization applied to a component.
 - `modified`: string - Modified content
 - `protected`: boolean - Whether to preserve during updates
 - `upgradeStrategy`: UpgradeStrategy - How to handle during upgrades
-
-### 20. Page
-Website page definition.
 
 ## Enums and Types
 
@@ -285,6 +298,25 @@ enum FileType {
   STYLE = 'style',
   CONFIG = 'config',
   SCRIPT = 'script'
+}
+```
+
+### PackageManagerType
+```typescript
+enum PackageManagerType {
+  BUN = 'bun'
+}
+```
+
+### PackageManagerOptions
+```typescript
+interface PackageManagerOptions {
+  production?: boolean;
+  dev?: boolean;
+  exact?: boolean;
+  global?: boolean;
+  force?: boolean;
+  ignoreScripts?: boolean;
 }
 ```
 

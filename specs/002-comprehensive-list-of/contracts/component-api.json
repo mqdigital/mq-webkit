@@ -1,0 +1,402 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Svelte Components Library API",
+    "version": "1.0.0",
+    "description": "API contracts for comprehensive Svelte components library"
+  },
+  "components": {
+    "schemas": {
+      "BaseComponent": {
+        "type": "object",
+        "required": ["id", "name", "category", "description", "version"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique component identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable component name"
+          },
+          "category": {
+            "type": "string",
+            "enum": ["ui", "layout", "sections", "forms", "feedback", "utility"],
+            "description": "Component category classification"
+          },
+          "description": {
+            "type": "string",
+            "description": "Component purpose and usage description"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "description": "Semantic version"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Required component dependencies"
+          },
+          "accessibility": {
+            "$ref": "#/components/schemas/AccessibilityFeatures"
+          },
+          "themes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThemeConfig"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentVariant"
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentSlot"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentEvent"
+            }
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentProp"
+            }
+          }
+        }
+      },
+      "ComponentVariant": {
+        "type": "object",
+        "required": ["id", "name", "description", "cssClasses"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Variant identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Human-readable variant name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Variant purpose and usage"
+          },
+          "cssClasses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Daisy UI CSS classes for this variant"
+          },
+          "props": {
+            "type": "object",
+            "description": "Variant-specific prop values"
+          },
+          "slots": {
+            "type": "object",
+            "description": "Variant-specific slot content"
+          },
+          "theme": {
+            "type": "string",
+            "description": "Theme this variant belongs to"
+          }
+        }
+      },
+      "ComponentProp": {
+        "type": "object",
+        "required": ["name", "type", "required", "description"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Prop name"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["string", "number", "boolean", "array", "object", "function", "Component", "Theme"]
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether prop is required"
+          },
+          "defaultValue": {
+            "description": "Default value when not provided"
+          },
+          "description": {
+            "type": "string",
+            "description": "Prop purpose and usage"
+          },
+          "validation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationRule"
+            }
+          }
+        }
+      },
+      "ValidationRule": {
+        "type": "object",
+        "required": ["type", "value", "message"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["min", "max", "pattern", "custom"]
+          },
+          "value": {
+            "description": "Validation value"
+          },
+          "message": {
+            "type": "string",
+            "description": "Error message for validation failure"
+          }
+        }
+      },
+      "AccessibilityFeatures": {
+        "type": "object",
+        "required": ["ariaAttributes", "keyboardNavigation", "screenReader", "focusManagement"],
+        "properties": {
+          "ariaAttributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ARIAAttribute"
+            }
+          },
+          "keyboardNavigation": {
+            "$ref": "#/components/schemas/KeyboardConfig"
+          },
+          "screenReader": {
+            "$ref": "#/components/schemas/ScreenReaderConfig"
+          },
+          "focusManagement": {
+            "$ref": "#/components/schemas/FocusConfig"
+          },
+          "colorContrast": {
+            "$ref": "#/components/schemas/ContrastConfig"
+          },
+          "reducedMotion": {
+            "type": "boolean",
+            "description": "Respects user's reduced motion preference"
+          }
+        }
+      },
+      "ARIAAttribute": {
+        "type": "object",
+        "required": ["attribute", "value"],
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "description": "ARIA attribute name"
+          },
+          "value": {
+            "description": "ARIA attribute value"
+          },
+          "condition": {
+            "type": "string",
+            "description": "Condition for applying this attribute"
+          }
+        }
+      },
+      "KeyboardConfig": {
+        "type": "object",
+        "required": ["tabOrder", "shortcuts"],
+        "properties": {
+          "tabOrder": {
+            "type": "integer",
+            "description": "Tab order index"
+          },
+          "shortcuts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KeyboardShortcut"
+            }
+          },
+          "trapFocus": {
+            "type": "boolean",
+            "description": "Whether focus should be trapped within component"
+          }
+        }
+      },
+      "ComponentSlot": {
+        "type": "object",
+        "required": ["name", "description", "required"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Slot name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Slot purpose and usage"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether slot content is required"
+          },
+          "defaultContent": {
+            "type": "string",
+            "description": "Default slot content"
+          },
+          "allowedComponents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Component types allowed in this slot"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/SlotValidation"
+          }
+        }
+      },
+      "ComponentEvent": {
+        "type": "object",
+        "required": ["name", "type", "description", "bubbles", "cancelable"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Event name"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["click", "change", "submit", "custom"]
+          },
+          "description": {
+            "type": "string",
+            "description": "Event purpose and usage"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/EventPayload"
+          },
+          "bubbles": {
+            "type": "boolean",
+            "description": "Whether event bubbles up DOM tree"
+          },
+          "cancelable": {
+            "type": "boolean",
+            "description": "Whether event can be cancelled"
+          }
+        }
+      },
+      "ThemeConfig": {
+        "type": "object",
+        "required": ["name", "daisyTheme", "colors", "spacing", "typography", "breakpoints"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Theme name"
+          },
+          "daisyTheme": {
+            "type": "string",
+            "description": "Daisy UI theme identifier"
+          },
+          "colors": {
+            "$ref": "#/components/schemas/ThemeColors"
+          },
+          "spacing": {
+            "$ref": "#/components/schemas/ThemeSpacing"
+          },
+          "typography": {
+            "$ref": "#/components/schemas/ThemeTypography"
+          },
+          "breakpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThemeBreakpoints"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/components": {
+      "get": {
+        "summary": "List all components",
+        "responses": {
+          "200": {
+            "description": "List of components",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BaseComponent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/components/{componentId}": {
+      "get": {
+        "summary": "Get component details",
+        "parameters": [
+          {
+            "name": "componentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Component details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaseComponent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Component not found"
+          }
+        }
+      }
+    },
+    "/components/{componentId}/variants": {
+      "get": {
+        "summary": "Get component variants",
+        "parameters": [
+          {
+            "name": "componentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Component variants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComponentVariant"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

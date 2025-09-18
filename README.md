@@ -36,8 +36,8 @@ componennts, helpers, etc. without having to publish the package again, Umami ho
 component based code design, well structured component library like shadcn-svelte, Payload CMS should
  be used for blog content and testimonial management and review management and case-study management 
 and project management, RSS feeds should dynamically inlcude any content on the website, sitemap.xml 
-should be dynamically generated too, all pages should be SSR-first." but please also include 
-ultracite for code consistency across all repos (webkit and client repos), please also note that our 
-CLI should be able to manage/update website dependencies too. CLI components should be left untouched
- whenever possible so that they can be upgraded more seamlessly from version to version.
- 
+should be dynamically generated too, all pages should be SSR-first but please also include ultracite 
+for code consistency across all repos (webkit and client repos), please also note that our CLI should
+ be able to manage/update website dependencies too. CLI components should be left untouched whenever 
+possible so that they can be upgraded more seamlessly from version to version" but please also 
+include bun for all package management in all repos, not npm/pnpm/etc..
