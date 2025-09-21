@@ -1,0 +1,43 @@
+{
+  "id": "9c4b4436-3105-4b1f-8b42-0b19ea755cd5",
+  "name": "Dependency Test Project",
+  "version": "0.1.0",
+  "description": "",
+  "template": "minimal",
+  "createdAt": "2025-09-21T02:41:42.447Z",
+  "updatedAt": "2025-09-21T02:41:42.447Z",
+  "settings": {
+    "devServer": {
+      "port": 3000,
+      "host": "localhost"
+    },
+    "build": {
+      "outputDir": "build",
+      "assetsDir": "assets"
+    },
+    "deploy": {
+      "provider": "local",
+      "config": {}
+    }
+  },
+  "features": [],
+  "components": [],
+  "dependencies": {
+    "production": [],
+    "development": []
+  },
+  "codeQuality": {
+    "linting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "formatting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "testing": {
+      "framework": "vitest",
+      "config": {}
+    }
+  }
+}

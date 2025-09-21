@@ -1,0 +1,43 @@
+{
+  "id": "f4cd17a9-9975-4036-958a-e5b64d4205a4",
+  "name": "Component Test Project",
+  "version": "0.1.0",
+  "description": "",
+  "template": "minimal",
+  "createdAt": "2025-09-21T08:32:10.357Z",
+  "updatedAt": "2025-09-21T08:32:10.357Z",
+  "settings": {
+    "devServer": {
+      "port": 3000,
+      "host": "localhost"
+    },
+    "build": {
+      "outputDir": "build",
+      "assetsDir": "assets"
+    },
+    "deploy": {
+      "provider": "local",
+      "config": {}
+    }
+  },
+  "features": [],
+  "components": [],
+  "dependencies": {
+    "production": [],
+    "development": []
+  },
+  "codeQuality": {
+    "linting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "formatting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "testing": {
+      "framework": "vitest",
+      "config": {}
+    }
+  }
+}

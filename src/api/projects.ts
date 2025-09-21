@@ -49,6 +49,15 @@ type UpdateProjectRequest = z.infer<typeof UpdateProjectRequest>;
 interface ApiResponse<T = any> {
 	success: boolean;
 	data?: T;
+	project?: T;
+	projects?: T[];
+	components?: T;
+	component?: T;
+	dependencies?: T;
+	dependency?: T;
+	update?: T;
+	vulnerabilities?: T;
+	outdated?: T;
 	error?: string;
 	message?: string;
 }
@@ -56,6 +65,36 @@ interface ApiResponse<T = any> {
 /**
  * Projects API class
  */
+// Export the listProjects function that tests expect
+export function listProjects(): Promise<any> {
+	const api = new ProjectsAPI();
+	return api.listProjects();
+}
+
+// Export the deleteProject function that tests expect
+export function deleteProject(projectId: string): Promise<any> {
+	const api = new ProjectsAPI();
+	return api.deleteProject(projectId);
+}
+
+// Export the createProject function that tests expect
+export function createProject(projectData: any): Promise<any> {
+	const api = new ProjectsAPI();
+	return api.createProject(projectData);
+}
+
+// Export the getProject function that tests expect
+export function getProject(projectId: string): Promise<any> {
+	const api = new ProjectsAPI();
+	return api.getProject(projectId);
+}
+
+// Export the updateProject function that tests expect
+export function updateProject(projectId: string, updateData: any): Promise<any> {
+	const api = new ProjectsAPI();
+	return api.updateProject(projectId, updateData);
+}
+
 export class ProjectsAPI {
 	private readonly projectsDir: string;
 	private readonly projects: Map<string, ProjectConfig> = new Map();
@@ -163,7 +202,7 @@ export class ProjectsAPI {
 
 			return {
 				success: true,
-				data: project,
+				project,
 				message: 'Project created successfully'
 			};
 		} catch (error) {
@@ -189,7 +228,7 @@ export class ProjectsAPI {
 
 			return {
 				success: true,
-				data: project
+				project
 			};
 		} catch (error) {
 			return {
@@ -235,7 +274,7 @@ export class ProjectsAPI {
 
 			return {
 				success: true,
-				data: project,
+				project,
 				message: 'Project updated successfully'
 			};
 		} catch (error) {
@@ -254,7 +293,7 @@ export class ProjectsAPI {
 			const projects = Array.from(this.projects.values());
 			return {
 				success: true,
-				data: projects
+				projects
 			};
 		} catch (error) {
 			return {

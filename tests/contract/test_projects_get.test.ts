@@ -1,99 +1,248 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { GET } from '../../src/api/routes/projects'
 
-describe("GET /projects/{id}", () => {
-	let mockFetch: any;
+// Mock the modules we'll need
+vi.mock('../../src/services/storage', () => ({
+	getProject: vi.fn(),
+	getProjectModules: vi.fn()
+}))
+
+import { getProject, getProjectModules } from '../../src/services/storage'
+
+describe('GET /api/v1/projects/{id}', () => {
+	const mockProjectId = 'project-123'
+	const mockProject = {
+		id: mockProjectId,
+		name: 'Test Project',
+		description: 'A test project',
+		version: '1.0.0',
+		createdAt: new Date(),
+		updatedAt: new Date(),
+		modules: [],
+		config: {
+			siteName: 'Test Project Site',
+			siteUrl: 'https://test-project.example.com',
+			author: 'Test Author',
+			theme: {
+				primaryColor: '#3b82f6',
+				secondaryColor: '#10b981',
+				fontFamily: 'Inter',
+				darkMode: true,
+				daisyTheme: 'business'
+			},
+			seo: {
+				title: 'Test Project Site',
+				description: 'A test project',
+				keywords: ['test', 'project'],
+				ogImage: '/images/og-image.jpg',
+				twitterHandle: '@testproject'
+			},
+			navigation: {
+				header: [],
+				footer: [],
+				mobile: []
+			}
+		}
+	}
+
+	const mockModules = [
+		{
+			id: 'blog',
+			name: 'Blog Module',
+			version: '1.0.0',
+			description: 'Blog functionality',
+			type: 'blog',
+			dependencies: [],
+			config: { enabled: true },
+			templates: [],
+			apiEndpoints: []
+		},
+		{
+			id: 'testimonials',
+			name: 'Testimonials Module',
+			version: '1.0.0',
+			description: 'Testimonials functionality',
+			type: 'testimonials',
+			dependencies: [],
+			config: { enabled: true },
+			templates: [],
+			apiEndpoints: []
+		}
+	]
+
+	let mockEvent: any
+	let mockContext: any
 
 	beforeEach(() => {
-		mockFetch = vi.fn();
-		global.fetch = mockFetch;
-	});
+		vi.clearAllMocks()
 
-	it("should return project data for valid project ID", async () => {
-		const projectId = "123";
-		const mockProject = {
-			id: projectId,
-			name: "Test Project",
-			description: "A test project",
-			template: "modern",
-			theme: "light",
-			createdAt: "2024-01-01T00:00:00Z",
-			updatedAt: "2024-01-01T00:00:00Z",
-		};
+		// Mock successful project retrieval
+		vi.mocked(getProject).mockResolvedValue(mockProject)
+		vi.mocked(getProjectModules).mockResolvedValue(mockModules)
 
-		mockFetch.mockResolvedValueOnce({
-			ok: true,
-			status: 200,
-			json: async () => mockProject,
-		});
+		mockEvent = {
+			params: {
+				id: mockProjectId
+			}
+		}
 
-		const response = await fetch(`/api/projects/${projectId}`, {
-			method: "GET",
-		});
+		mockContext = {}
+	})
 
-		expect(response.ok).toBe(true);
-		expect(response.status).toBe(200);
+	it('should retrieve a project successfully', async () => {
+		const response = await GET(mockEvent, mockContext)
 
-		const data = await response.json();
-		expect(data).toEqual(mockProject);
+		expect(response.status).toBe(200)
+		const responseData = await response.json()
 
-		expect(mockFetch).toHaveBeenCalledWith(`/api/projects/${projectId}`, {
-			method: "GET",
-		});
-	});
+		expect(responseData).toEqual({
+			data: {
+				project: mockProject,
+				modules: mockModules
+			},
+			meta: {
+				status: 200,
+				message: 'Project retrieved successfully',
+				timestamp: expect.any(String)
+			}
+		})
 
-	it("should return 404 for non-existent project ID", async () => {
-		const nonExistentId = "999";
+		expect(getProject).toHaveBeenCalledWith(mockProjectId)
+		expect(getProjectModules).toHaveBeenCalledWith(mockProjectId)
+	})
 
-		mockFetch.mockResolvedValueOnce({
-			ok: false,
-			status: 404,
-			json: async () => ({
-				error: "Project not found",
-			}),
-		});
+	it('should return 404 when project is not found', async () => {
+		const notFoundError = new Error('Project not found')
+		notFoundError.name = 'NotFoundError'
 
-		const response = await fetch(`/api/projects/${nonExistentId}`, {
-			method: "GET",
-		});
+		vi.mocked(getProject).mockRejectedValue(notFoundError)
 
-		expect(response.ok).toBe(false);
-		expect(response.status).toBe(404);
+		const response = await GET(mockEvent, mockContext)
 
-		const data = await response.json();
-		expect(data.error).toBe("Project not found");
-	});
+		expect(response.status).toBe(404)
+		const responseData = await response.json()
 
-	it("should return 400 for invalid project ID format", async () => {
-		const invalidId = "invalid-id-format";
+		expect(responseData).toEqual({
+			data: null,
+			meta: {
+				status: 404,
+				message: 'Project not found',
+				timestamp: expect.any(String)
+			},
+			errors: [{
+				code: 'NOT_FOUND',
+				message: 'Project not found',
+				details: { projectId: mockProjectId }
+			}]
+		})
 
-		mockFetch.mockResolvedValueOnce({
-			ok: false,
-			status: 400,
-			json: async () => ({
-				error: "Invalid project ID format",
-			}),
-		});
+		expect(getProjectModules).not.toHaveBeenCalled()
+	})
 
-		const response = await fetch(`/api/projects/${invalidId}`, {
-			method: "GET",
-		});
+	it('should handle invalid project ID format', async () => {
+		mockEvent.params.id = 'invalid-id-format'
 
-		expect(response.ok).toBe(false);
-		expect(response.status).toBe(400);
+		const response = await GET(mockEvent, mockContext)
 
-		const data = await response.json();
-		expect(data.error).toBe("Invalid project ID format");
-	});
+		expect(response.status).toBe(400)
+		const responseData = await response.json()
 
-	it("should handle server errors gracefully", async () => {
-		const projectId = "123";
+		expect(responseData).toEqual({
+			data: null,
+			meta: {
+				status: 400,
+				message: 'Invalid project ID',
+				timestamp: expect.any(String)
+			},
+			errors: [{
+				code: 'VALIDATION_ERROR',
+				message: 'Invalid project ID format',
+				details: { projectId: 'invalid-id-format' }
+			}]
+		})
+	})
 
-		mockFetch.mockRejectedValueOnce(new Error("Database connection failed"));
+	it('should handle modules retrieval errors gracefully', async () => {
+		const modulesError = new Error('Failed to retrieve modules')
+		vi.mocked(getProjectModules).mockRejectedValue(modulesError)
 
-		await expect(
-			fetch(`/api/projects/${projectId}`, {
-				method: "GET",
-			}),
-		).rejects.toThrow("Database connection failed");
-	});
-});
+		const response = await GET(mockEvent, mockContext)
+
+		expect(response.status).toBe(500)
+		const responseData = await response.json()
+
+		expect(responseData).toEqual({
+			data: {
+				project: mockProject,
+				modules: []
+			},
+			meta: {
+				status: 500,
+				message: 'Failed to retrieve project modules',
+				timestamp: expect.any(String)
+			},
+			errors: [{
+				code: 'INTERNAL_ERROR',
+				message: 'Failed to retrieve project modules',
+				details: {}
+			}]
+		})
+	})
+
+	it('should handle database connection errors', async () => {
+		const dbError = new Error('Database connection failed')
+		vi.mocked(getProject).mockRejectedValue(dbError)
+
+		const response = await GET(mockEvent, mockContext)
+
+		expect(response.status).toBe(500)
+		const responseData = await response.json()
+
+		expect(responseData).toEqual({
+			data: null,
+			meta: {
+				status: 500,
+				message: 'Internal server error',
+				timestamp: expect.any(String)
+			},
+			errors: [{
+				code: 'INTERNAL_ERROR',
+				message: 'Failed to retrieve project',
+				details: {}
+			}]
+		})
+	})
+
+	it('should return project with empty modules array when no modules are installed', async () => {
+		vi.mocked(getProjectModules).mockResolvedValue([])
+
+		const response = await GET(mockEvent, mockContext)
+
+		expect(response.status).toBe(200)
+		const responseData = await response.json()
+
+		expect(responseData.data.modules).toEqual([])
+		expect(responseData.data.project).toEqual(mockProject)
+	})
+
+	it('should sanitize sensitive project data', async () => {
+		const projectWithSensitiveData = {
+			...mockProject,
+			config: {
+				...mockProject.config,
+				apiKey: 'secret-api-key',
+				databasePassword: 'secret-password'
+			}
+		}
+
+		vi.mocked(getProject).mockResolvedValue(projectWithSensitiveData)
+
+		const response = await GET(mockEvent, mockContext)
+		const responseData = await response.json()
+
+		expect(responseData.data.project.config).not.toHaveProperty('apiKey')
+		expect(responseData.data.project.config).not.toHaveProperty('databasePassword')
+		expect(responseData.data.project.config).toHaveProperty('siteName')
+		expect(responseData.data.project.config).toHaveProperty('siteUrl')
+	})
+})

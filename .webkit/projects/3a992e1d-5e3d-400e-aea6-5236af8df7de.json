@@ -1,0 +1,43 @@
+{
+  "id": "3a992e1d-5e3d-400e-aea6-5236af8df7de",
+  "name": "Updated Project",
+  "version": "0.1.0",
+  "description": "Updated description",
+  "template": "minimal",
+  "createdAt": "2025-09-21T02:41:42.428Z",
+  "updatedAt": "2025-09-21T02:41:42.428Z",
+  "settings": {
+    "devServer": {
+      "port": 3000,
+      "host": "localhost"
+    },
+    "build": {
+      "outputDir": "build",
+      "assetsDir": "assets"
+    },
+    "deploy": {
+      "provider": "local",
+      "config": {}
+    }
+  },
+  "features": [],
+  "components": [],
+  "dependencies": {
+    "production": [],
+    "development": []
+  },
+  "codeQuality": {
+    "linting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "formatting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "testing": {
+      "framework": "vitest",
+      "config": {}
+    }
+  }
+}

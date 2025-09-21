@@ -7,6 +7,9 @@ import { execSync } from 'node:child_process';
 import inquirer from 'inquirer';
 import { ProjectConfig } from '../models/project-config.js';
 import { TemplateConfig } from '../models/template-config.js';
+import { DaisyUIConfigGenerator } from '../utils/daisyui-config-generator.js';
+import { DaisyUIService } from './daisyui-service.js';
+import { ConfigurationService } from './configuration.service.js';
 
 /**
  * Service for managing project templates and initialization
@@ -14,9 +17,15 @@ import { TemplateConfig } from '../models/template-config.js';
 export class TemplateService {
 	private readonly templateDir: string;
 	private readonly templates: Map<string, TemplateConfig> = new Map();
+	private readonly configGenerator: DaisyUIConfigGenerator;
+	private readonly configService: ConfigurationService;
+	private readonly daisyUIService: DaisyUIService;
 
 	constructor() {
 		this.templateDir = join(process.cwd(), 'templates');
+		this.configGenerator = new DaisyUIConfigGenerator();
+		this.configService = new ConfigurationService();
+		this.daisyUIService = new DaisyUIService(this.configService);
 		this.loadTemplates();
 	}
 
@@ -302,6 +311,78 @@ export class TemplateService {
 				console.log(chalk.yellow('This is expected during development. To use WebKit locally:'));
 				console.log(chalk.yellow(`1. cd ${projectName}`));
 				console.log(chalk.yellow('2. bun add /path/to/webkit (local development)'));
+			}
+
+			// Setup Tailwind CSS and DaisyUI configuration
+			console.log(chalk.blue('🎨 Setting up Tailwind CSS and DaisyUI...'));
+
+			// Copy template files for proper Tailwind/DaisyUI setup
+			const projectDir = join(targetDir, projectName);
+			const templateDir = join(originalDir, 'templates', 'base');
+
+			if (existsSync(templateDir)) {
+				// Copy tailwind.config.js from template
+				if (existsSync(join(templateDir, 'tailwind.config.js'))) {
+					copyFileSync(join(templateDir, 'tailwind.config.js'), join(projectDir, 'tailwind.config.js'));
+					console.log(chalk.green('✅ Tailwind configuration copied'));
+				}
+
+				// Copy postcss.config.js from template
+				if (existsSync(join(templateDir, 'postcss.config.js'))) {
+					copyFileSync(join(templateDir, 'postcss.config.js'), join(projectDir, 'postcss.config.js'));
+					console.log(chalk.green('✅ PostCSS configuration copied'));
+				}
+
+				// Copy app.css from template
+				if (existsSync(join(templateDir, 'src', 'app.css'))) {
+					copyFileSync(join(templateDir, 'src', 'app.css'), join(projectDir, 'src', 'app.css'));
+					console.log(chalk.green('✅ CSS configuration copied'));
+				}
+
+				// Install additional dependencies for Tailwind and DaisyUI
+				if (!options.skipInstall) {
+					console.log(chalk.blue('📦 Installing Tailwind CSS and DaisyUI...'));
+					try {
+						execSync('bun add -d tailwindcss@latest @tailwindcss/postcss @tailwindcss/vite daisyui@latest', { stdio: 'inherit' });
+						console.log(chalk.green('✅ Tailwind CSS v4 and DaisyUI v5 installed'));
+					} catch (error) {
+						console.log(chalk.yellow('⚠️  Failed to install Tailwind CSS and DaisyUI'));
+					}
+				}
+
+				// Add CSS import to layout file
+				const layoutPath = join(projectDir, 'src', 'routes', '+layout.svelte');
+				if (existsSync(layoutPath)) {
+					let layoutContent = readFileSync(layoutPath, 'utf-8');
+					if (!layoutContent.includes("import '../app.css'")) {
+						// Add CSS import after the script tag
+						layoutContent = layoutContent.replace(
+							/<script lang="ts">/,
+							'<script lang="ts">\n\timport \'../app.css\';'
+						);
+						writeFileSync(layoutPath, layoutContent);
+						console.log(chalk.green('✅ CSS import added to layout'));
+					}
+				}
+
+				// Update Vite configuration for Tailwind CSS v4
+				const viteConfigPath = join(projectDir, 'vite.config.ts');
+				if (existsSync(viteConfigPath)) {
+					let viteConfigContent = readFileSync(viteConfigPath, 'utf-8');
+					if (!viteConfigContent.includes('@tailwindcss/vite')) {
+						// Add Tailwind CSS v4 Vite plugin
+						viteConfigContent = viteConfigContent.replace(
+							"import { defineConfig } from 'vite';",
+							"import { defineConfig } from 'vite';\nimport tailwindcss from '@tailwindcss/vite';"
+						);
+						viteConfigContent = viteConfigContent.replace(
+							'plugins: [',
+							'plugins: [\n\t\ttailwindcss(),'
+						);
+						writeFileSync(viteConfigPath, viteConfigContent);
+						console.log(chalk.green('✅ Vite configuration updated for Tailwind CSS v4'));
+					}
+				}
 			}
 
 			// Initialize git if not skipped
@@ -842,5 +923,399 @@ export default buildConfig({
 				}
 			}
 		};
+	}
+
+	/**
+	 * Generate enhanced configuration for a project
+	 */
+	async generateProjectConfiguration(
+		projectName: string,
+		templateName: string = 'base',
+		options: {
+			theme?: string;
+			components?: string[];
+			customThemes?: Record<string, any>;
+			port?: number;
+			rtl?: boolean;
+		} = {}
+	): Promise<any> {
+		const template = this.getTemplate(templateName);
+		if (!template) {
+			throw new Error(`Template '${templateName}' not found`);
+		}
+
+		const config = {
+			projectName,
+			template: templateName,
+			theme: options.theme || 'light',
+			components: options.components || ['navigation', 'hero', 'footer'],
+			customThemes: options.customThemes || {},
+			port: options.port || 3000,
+			rtl: options.rtl || false,
+			...template
+		};
+
+		// Generate Daisy UI configuration
+		const daisyUIConfig = this.configGenerator.generateDaisyUIConfig({
+			theme: config.theme,
+			themes: [config.theme, 'light', 'dark'],
+			components: config.components,
+			customThemes: config.customThemes,
+			rtl: config.rtl
+		});
+
+		// Generate Tailwind configuration
+		const tailwindConfig = this.configGenerator.generateTailwindConfig({
+			daisyuiConfig
+		});
+
+		// Generate CSS configuration
+		const cssConfig = this.configGenerator.generateCSSConfig({
+			daisyuiConfig,
+			customVariables: {
+				'font-family': 'Inter, system-ui, sans-serif'
+			}
+		});
+
+		// Generate theme switcher configuration
+		const themeSwitcherConfig = this.configGenerator.generateThemeSwitcherConfig({
+			themes: ['light', 'dark'],
+			defaultTheme: config.theme
+		});
+
+		// Generate component configurations
+		const componentConfigs = this.configGenerator.generateComponentConfigs(config.components);
+
+		return {
+			projectConfig: config,
+			daisyUIConfig,
+			tailwindConfig,
+			cssConfig,
+			themeSwitcherConfig,
+			componentConfigs,
+			validation: this.configGenerator.validateConfiguration(daisyUIConfig)
+		};
+	}
+
+	/**
+	 * Write configuration files to a project
+	 */
+	async writeConfigurationFiles(
+		projectPath: string,
+		config: any,
+		options: {
+			skipValidation?: boolean;
+			force?: boolean;
+		} = {}
+	): Promise<void> {
+		const { skipValidation = false, force = false } = options;
+
+		// Validate configuration if not skipped
+		if (!skipValidation && config.validation && !config.validation.valid) {
+			throw new Error(`Configuration validation failed: ${config.validation.errors.join(', ')}`);
+		}
+
+		// Check if project directory exists
+		if (!existsSync(projectPath)) {
+			throw new Error(`Project directory does not exist: ${projectPath}`);
+		}
+
+		// Write configuration files
+		this.configGenerator.writeConfigFiles({
+			projectPath,
+			tailwindConfig: config.tailwindConfig,
+			cssConfig: config.cssConfig,
+			themeSwitcherConfig: config.themeSwitcherConfig,
+			componentConfigs: config.componentConfigs
+		});
+
+		// Write project configuration file
+		const projectConfigPath = join(projectPath, 'webkit.config.json');
+		const projectConfig = {
+			name: config.projectConfig.projectName,
+			template: config.projectConfig.template,
+			theme: config.projectConfig.theme,
+			components: config.projectConfig.components,
+			created: new Date().toISOString(),
+			config: {
+				daisyUI: config.daisyUIConfig,
+				tailwind: config.tailwindConfig,
+				components: config.componentConfigs
+			}
+		};
+
+		writeFileSync(projectConfigPath, JSON.stringify(projectConfig, null, 2));
+
+		console.log(chalk.green('✅ Configuration files written successfully'));
+		console.log(chalk.cyan(`📍 Project: ${projectPath}`));
+	}
+
+	/**
+	 * Synchronize project configuration with generated files
+	 */
+	async syncProjectConfiguration(
+		projectPath: string,
+		options: {
+			regenerateConfigs?: boolean;
+			updateDependencies?: boolean;
+			validate?: boolean;
+		} = {}
+	): Promise<void> {
+		const {
+			regenerateConfigs = true,
+			updateDependencies = false,
+			validate = true
+		} = options;
+
+		console.log(chalk.blue('🔄 Syncing project configuration...'));
+
+		// Read existing project configuration
+		const configPath = join(projectPath, 'webkit.config.json');
+		if (!existsSync(configPath)) {
+			throw new Error('Project configuration file not found. Run initialization first.');
+		}
+
+		const projectConfig = JSON.parse(readFileSync(configPath, 'utf8'));
+
+		if (regenerateConfigs) {
+			// Regenerate configuration files
+			const generatedConfig = await this.generateProjectConfiguration(
+				projectConfig.name,
+				projectConfig.template,
+				{
+					theme: projectConfig.theme,
+					components: projectConfig.components
+				}
+			);
+
+			await this.writeConfigurationFiles(projectPath, generatedConfig, {
+				skipValidation: !validate
+			});
+		}
+
+		if (updateDependencies) {
+			// Update package.json with any new dependencies
+			await this.updateProjectDependencies(projectPath, projectConfig);
+		}
+
+		console.log(chalk.green('✅ Project configuration synced successfully'));
+	}
+
+	/**
+	 * Update project dependencies based on template
+	 */
+	private async updateProjectDependencies(projectPath: string, projectConfig: any): Promise<void> {
+		const packageJsonPath = join(projectPath, 'package.json');
+		if (!existsSync(packageJsonPath)) {
+			console.log(chalk.yellow('⚠️ package.json not found, skipping dependency update'));
+			return;
+		}
+
+		const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
+		const template = this.getTemplate(projectConfig.template);
+
+		if (!template) {
+			console.log(chalk.yellow(`⚠️ Template '${projectConfig.template}' not found, skipping dependency update`));
+			return;
+		}
+
+		// Merge dependencies from template
+		if (template.dependencies?.production) {
+			packageJson.dependencies = packageJson.dependencies || {};
+			template.dependencies.production.forEach((dep: string) => {
+				if (!packageJson.dependencies[dep]) {
+					const versionMap: Record<string, string> = {
+						'@sveltejs/kit': '^2.0.0',
+						'svelte': '^4.0.0',
+						'tailwindcss': '^3.3.0',
+						'daisyui': '^4.0.0',
+						'@tailwindcss/typography': '^0.5.0'
+					};
+					packageJson.dependencies[dep] = versionMap[dep] || 'latest';
+				}
+			});
+		}
+
+		if (template.dependencies?.development) {
+			packageJson.devDependencies = packageJson.devDependencies || {};
+			template.dependencies.development.forEach((dep: string) => {
+				if (!packageJson.devDependencies[dep]) {
+					const versionMap: Record<string, string> = {
+						'@sveltejs/adapter-auto': '^2.0.0',
+						'vite': '^5.0.0',
+						'autoprefixer': '^10.4.0',
+						'postcss': '^8.4.0',
+						'svelte-check': '^3.6.0',
+						'tslib': '^2.6.0',
+						'typescript': '^5.0.0',
+						'vitest': '^1.0.0'
+					};
+					packageJson.devDependencies[dep] = versionMap[dep] || 'latest';
+				}
+			});
+		}
+
+		writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2));
+		console.log(chalk.green('✅ Dependencies updated'));
+	}
+
+	/**
+	 * Validate template configuration
+	 */
+	validateTemplateConfiguration(templateName: string, config: any): { valid: boolean; errors: string[]; warnings: string[] } {
+		const template = this.getTemplate(templateName);
+		if (!template) {
+			return {
+				valid: false,
+				errors: [`Template '${templateName}' not found`],
+				warnings: []
+			};
+		}
+
+		const errors: string[] = [];
+		const warnings: string[] = [];
+
+		// Validate required fields
+		if (!config.projectName || config.projectName.trim() === '') {
+			errors.push('Project name is required');
+		}
+
+		if (!config.theme || config.theme.trim() === '') {
+			errors.push('Theme is required');
+		}
+
+		// Validate project name format
+		if (config.projectName && !/^[a-zA-Z][a-zA-Z0-9-]*$/.test(config.projectName)) {
+			errors.push('Project name must start with a letter and contain only letters, numbers, and hyphens');
+		}
+
+		// Validate theme
+		try {
+			this.daisyUIService.validateTheme(config.theme);
+		} catch (error) {
+			errors.push(`Invalid theme: ${error instanceof Error ? error.message : 'Unknown error'}`);
+		}
+
+		// Validate components
+		if (config.components && Array.isArray(config.components)) {
+			const validComponents = ['navigation', 'hero', 'footer', 'modal', 'form', 'card', 'button', 'alert'];
+			const invalidComponents = config.components.filter((c: string) => !validComponents.includes(c));
+			if (invalidComponents.length > 0) {
+				warnings.push(`Unknown components: ${invalidComponents.join(', ')}`);
+			}
+		}
+
+		return {
+			valid: errors.length === 0,
+			errors,
+			warnings
+		};
+	}
+
+	/**
+	 * Get template configuration options
+	 */
+	getTemplateConfigurationOptions(templateName: string): any {
+		const template = this.getTemplate(templateName);
+		if (!template) {
+			throw new Error(`Template '${templateName}' not found`);
+		}
+
+		return {
+			availableThemes: [
+				'light', 'dark', 'cupcake', 'bumblebee', 'emerald', 'corporate',
+				'synthwave', 'retro', 'cyberpunk', 'valentine', 'halloween',
+				'garden', 'forest', 'aqua', 'lofi', 'pastel', 'fantasy'
+			],
+			availableComponents: [
+				'navigation', 'hero', 'footer', 'modal', 'form', 'card',
+				'button', 'alert', 'dropdown', 'tabs', 'accordion'
+			],
+			defaultTheme: 'light',
+			defaultComponents: ['navigation', 'hero', 'footer'],
+			features: template.features,
+			supportedFrameworks: ['sveltekit'],
+			devServer: template.devServer,
+			build: template.build
+		};
+	}
+
+	/**
+	 * Create a custom template from existing project
+	 */
+	async createCustomTemplate(
+		sourcePath: string,
+		templateName: string,
+		options: {
+			description?: string;
+			components?: string[];
+			features?: string[];
+		} = {}
+	): Promise<void> {
+		if (!existsSync(sourcePath)) {
+			throw new Error(`Source path does not exist: ${sourcePath}`);
+		}
+
+		const templateDir = join(this.templateDir, templateName);
+		if (existsSync(templateDir) && !options.force) {
+			throw new Error(`Template directory already exists: ${templateDir}`);
+		}
+
+		// Create template directory
+		mkdirSync(templateDir, { recursive: true });
+
+		// Analyze source project
+		const packageJsonPath = join(sourcePath, 'package.json');
+		let dependencies = { production: [] as string[], development: [] as string[] };
+
+		if (existsSync(packageJsonPath)) {
+			const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
+			dependencies.production = Object.keys(packageJson.dependencies || {});
+			dependencies.development = Object.keys(packageJson.devDependencies || {});
+		}
+
+		// Create template configuration
+		const templateConfig: TemplateConfig = {
+			id: randomUUID(),
+			name: templateName,
+			description: options.description || `Custom template: ${templateName}`,
+			version: '1.0.0',
+			type: 'project',
+			framework: 'sveltekit',
+			dependencies,
+			devServer: {
+				port: 3000,
+				host: 'localhost'
+			},
+			build: {
+				outputDir: 'build',
+				assetsDir: 'assets'
+			},
+			features: options.features || ['ssr', 'tailwind', 'daisyui', 'typescript'],
+			created: new Date().toISOString(),
+			updated: new Date().toISOString()
+		};
+
+		// Save template configuration
+		writeFileSync(join(templateDir, 'template.json'), JSON.stringify(templateConfig, null, 2));
+
+		// Copy relevant files (you can customize this based on your needs)
+		const filesToCopy = [
+			'src',
+			'tailwind.config.js',
+			'svelte.config.js',
+			'vite.config.ts',
+			'tsconfig.json'
+		];
+
+		for (const file of filesToCopy) {
+			const sourceFile = join(sourcePath, file);
+			if (existsSync(sourceFile)) {
+				copyFileSync(sourceFile, join(templateDir, file));
+			}
+		}
+
+		console.log(chalk.green(`✅ Custom template '${templateName}' created successfully`));
+		console.log(chalk.cyan(`📍 Location: ${templateDir}`));
 	}
 }

@@ -1,0 +1,43 @@
+{
+  "id": "22756321-3870-407d-980d-aa1830453dda",
+  "name": "Project 2",
+  "version": "0.1.0",
+  "description": "",
+  "template": "demo",
+  "createdAt": "2025-09-21T08:32:10.341Z",
+  "updatedAt": "2025-09-21T08:32:10.341Z",
+  "settings": {
+    "devServer": {
+      "port": 3000,
+      "host": "localhost"
+    },
+    "build": {
+      "outputDir": "build",
+      "assetsDir": "assets"
+    },
+    "deploy": {
+      "provider": "local",
+      "config": {}
+    }
+  },
+  "features": [],
+  "components": [],
+  "dependencies": {
+    "production": [],
+    "development": []
+  },
+  "codeQuality": {
+    "linting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "formatting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "testing": {
+      "framework": "vitest",
+      "config": {}
+    }
+  }
+}

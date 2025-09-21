@@ -55,6 +55,33 @@ interface ApiResponse<T = any> {
 /**
  * Dependencies API class
  */
+// Export the addDependency function that tests expect
+export function addDependency(projectId: string, dependencyData: any): Promise<any> {
+	const api = new DependenciesAPI();
+	return api.addDependency(projectId, dependencyData);
+}
+
+// Export the updateDependencies function that tests expect
+export function updateDependencies(projectId: string, dependencies: string[], options: any = {}): Promise<any> {
+	const api = new DependenciesAPI();
+	return api.updateDependencies(projectId, {
+		dependencies,
+		...options
+	});
+}
+
+// Export the checkSecurity function that tests expect
+export function checkSecurity(projectId: string, options: any = {}): Promise<any> {
+	const api = new DependenciesAPI();
+	return api.checkSecurity(projectId, options);
+}
+
+// Export the getOutdatedDependencies function that tests expect
+export function getOutdatedDependencies(projectId: string): Promise<any> {
+	const api = new DependenciesAPI();
+	return api.getOutdatedDependencies(projectId);
+}
+
 export class DependenciesAPI {
 	private readonly dependenciesDir: string;
 	private readonly projectDependencies: Map<string, ProjectDependency[]> = new Map();
@@ -156,7 +183,7 @@ export class DependenciesAPI {
 
 			return {
 				success: true,
-				data: dependency,
+				dependency,
 				message: 'Dependency added successfully'
 			};
 		} catch (error) {
@@ -197,7 +224,7 @@ export class DependenciesAPI {
 
 			return {
 				success: true,
-				data: update,
+				update,
 				message: 'Dependencies updated successfully'
 			};
 		} catch (error) {
@@ -257,7 +284,7 @@ export class DependenciesAPI {
 
 			return {
 				success: true,
-				data: { production, development }
+				dependencies: { production, development }
 			};
 		} catch (error) {
 			return {
@@ -295,7 +322,7 @@ export class DependenciesAPI {
 
 			return {
 				success: true,
-				data: vulnerabilities,
+				vulnerabilities,
 				message: `Found ${vulnerabilities.length} security vulnerabilities`
 			};
 		} catch (error) {
@@ -323,7 +350,7 @@ export class DependenciesAPI {
 
 			return {
 				success: true,
-				data: outdated,
+				outdated,
 				message: `Found ${outdated.length} outdated dependencies`
 			};
 		} catch (error) {

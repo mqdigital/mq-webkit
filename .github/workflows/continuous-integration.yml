@@ -1,0 +1,538 @@
+name: WebKit CLI Continuous Integration with Quality Gates
+
+on:
+  push:
+    branches: [main, develop, '009-our-docs-webkit']
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run comprehensive tests daily at 2 AM UTC
+    - cron: '0 2 * * *'
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }} with Node ${{ matrix.node-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node-version: [18.x, 20.x]
+        exclude:
+          # Exclude Windows Node 18 to reduce CI load
+          - os: windows-latest
+            node-version: 18.x
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Get full history for proper versioning
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'bun'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run type checking
+        run: bun run typecheck
+
+      - name: Run linting
+        run: bun run lint
+
+      - name: Run unit tests with coverage
+        run: bun test --coverage
+
+      - name: Check test coverage quality gate
+        run: |
+          # Check if coverage meets minimum threshold (80%)
+          if [ -f "coverage/coverage-summary.json" ]; then
+            TOTAL_COVERAGE=$(node -e "console.log(JSON.parse(require('fs').readFileSync('coverage/coverage-summary.json')).total.statements.pct)")
+            if [ "$TOTAL_COVERAGE" -lt 80 ]; then
+              echo "❌ Test coverage ($TOTAL_COVERAGE%) is below minimum threshold (80%)"
+              exit 1
+            else
+              echo "✅ Test coverage ($TOTAL_COVERAGE%) meets quality gate"
+            fi
+          else
+            echo "⚠️  Coverage report not found, skipping coverage check"
+          fi
+
+      - name: Check code quality metrics
+        run: |
+          # Run performance tests and check against benchmarks
+          bun test tests/performance/ --reporter=verbose
+          if [ $? -eq 0 ]; then
+            echo "✅ Performance tests passed"
+          else
+            echo "❌ Performance tests failed"
+            exit 1
+          fi
+
+      - name: Build CLI
+        run: bun run build
+
+      - name: Setup WebKit CLI alias (Unix)
+        if: runner.os != 'Windows'
+        run: echo "webkit=\"npx tsx $(pwd)/src/cli/index.ts\"" >> $GITHUB_PATH
+
+      - name: Setup WebKit CLI alias (Windows)
+        if: runner.os == 'Windows'
+        run: echo "webkit=npx tsx $(pwd)/src/cli/index.ts" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Test CLI installation
+        run: webkit --version && webkit --help
+
+      - name: Test project initialization with quality gates
+        run: |
+          # Test project initialization with timing
+          START_TIME=$(date +%s)
+          webkit init test-project --template base --non-interactive
+          END_TIME=$(date +%s)
+          INIT_TIME=$((END_TIME - START_TIME))
+
+          if [ "$INIT_TIME" -gt 30 ]; then
+            echo "❌ Project initialization took too long: ${INIT_TIME}s"
+            exit 1
+          else
+            echo "✅ Project initialization completed in ${INIT_TIME}s"
+          fi
+
+          cd test-project
+
+          # Test component creation performance
+          COMP_START=$(date +%s)
+          webkit component add navigation hero footer --non-interactive
+          COMP_END=$(date +%s)
+          COMP_TIME=$((COMP_END - COMP_START))
+
+          if [ "$COMP_TIME" -gt 15 ]; then
+            echo "❌ Component creation took too long: ${COMP_TIME}s"
+            exit 1
+          else
+            echo "✅ Component creation completed in ${COMP_TIME}s"
+          fi
+
+          webkit page create about contact --non-interactive
+
+          # Test build with quality checks
+          BUILD_START=$(date +%s)
+          webkit build
+          BUILD_END=$(date +%s)
+          BUILD_TIME=$((BUILD_END - BUILD_START))
+
+          if [ "$BUILD_TIME" -gt 60 ]; then
+            echo "❌ Build took too long: ${BUILD_TIME}s"
+            exit 1
+          else
+            echo "✅ Build completed in ${BUILD_TIME}s"
+          fi
+
+          # Check build output quality
+          if [ ! -d "dist" ] && [ ! -d ".svelte-kit/build" ]; then
+            echo "❌ Build output directory not found"
+            exit 1
+          fi
+
+          cd ..
+          rm -rf test-project
+
+      - name: Test complete workflow
+        run: |
+          webkit init comprehensive-test --template base --theme corporate --non-interactive
+          cd comprehensive-test
+          webkit component add navigation hero footer button card form contact-form testimonials --non-interactive
+          webkit page create about contact services portfolio blog --non-interactive
+          webkit page create blog/[slug] --dynamic --non-interactive
+          webkit build
+          cd ..
+          rm -rf comprehensive-test
+
+      - name: Test performance
+        run: node scripts/performance-test.js
+
+      - name: Test configuration validation
+        run: |
+          webkit init config-test --template base --non-interactive
+          cd config-test
+          webkit config validate
+          webkit config show
+          cd ..
+          rm -rf config-test
+
+      - name: Test cross-platform compatibility
+        run: |
+          # Test file paths with spaces and special characters
+          webkit init "test project" --template base --non-interactive
+          cd "test project"
+          webkit component add navigation --non-interactive
+          webkit build
+          cd ..
+          rm -rf "test project"
+
+      - name: Upload coverage reports
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == '20.x'
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./coverage/lcov.info
+          flags: unittests
+          name: codecov-umbrella
+
+  documentation:
+    name: Build and Test Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'bun'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build CLI
+        run: bun run build
+
+      - name: Setup WebKit CLI alias
+        run: echo "webkit=\"npx tsx $(pwd)/src/cli/index.ts\"" >> $GITHUB_PATH
+
+      - name: Test documentation examples
+        run: |
+          # Test comprehensive website example
+          chmod +x scripts/comprehensive-website-example.sh
+          ./scripts/comprehensive-website-example.sh
+
+      - name: Validate documentation
+        run: |
+          # Run comprehensive documentation validation
+          node scripts/validate-docs.js
+
+          # Check for broken links in documentation
+          find docs/ -name "*.md" -exec grep -l "http" {} \; | head -5
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'bun'
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Run security audit
+        run: bun audit
+
+      - name: Run npm audit (additional checks)
+        run: npm audit --audit-level moderate
+
+  integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: [test, documentation]
+    if: github.event_name == 'push' || github.event_name == 'schedule'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'bun'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build CLI
+        run: bun run build
+
+      - name: Setup WebKit CLI alias
+        run: echo "webkit=\"npx tsx $(pwd)/src/cli/index.ts\"" >> $GITHUB_PATH
+
+      - name: Run comprehensive integration tests
+        run: |
+          # Create test results directory
+          mkdir -p test-results
+
+          # Run integration test suite
+          chmod +x scripts/comprehensive-website-example.sh
+          ./scripts/comprehensive-website-example.sh 2>&1 | tee test-results/integration-test.log
+
+          # Run additional integration tests
+          bun test tests/integration/ --reporter=verbose | tee test-results/unit-tests.log
+
+      - name: Generate test report
+        run: |
+          cat > test-results/summary.md << EOF
+          # Integration Test Summary
+
+          ## Test Execution
+          - **Platform**: Ubuntu Latest
+          - **Node.js**: 20.x
+          - **Bun**: Latest
+          - **Commit**: ${{ github.sha }}
+
+          ## Test Results
+          - Integration Tests: $(grep -c "✅" test-results/integration-test.log || echo "0") passed
+          - Unit Tests: $(grep -c "✓" test-results/unit-tests.log || echo "0") passed
+
+          ## Generated at: $(date)
+          EOF
+
+      - name: Upload test artifacts
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: integration-test-results-${{ github.sha }}
+          path: |
+            test-results/
+            comprehensive-example/
+
+      - name: Comment test results on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'test-results/summary.md';
+
+            if (fs.existsSync(path)) {
+              const summary = fs.readFileSync(path, 'utf8');
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## 🧪 Integration Test Results\n\n${summary}`
+              });
+            }
+
+  deployment-test:
+    name: Deployment Test
+    runs-on: ubuntu-latest
+    needs: [integration]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'bun'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build CLI
+        run: bun run build
+
+      - name: Setup WebKit CLI alias
+        run: echo "webkit=\"npx tsx $(pwd)/src/cli/index.ts\"" >> $GITHUB_PATH
+
+      - name: Test deployment workflow
+        run: |
+          # Create deployment test project
+          webkit init deployment-test --template base --theme corporate --non-interactive
+          cd deployment-test
+
+          # Add comprehensive components
+          webkit component add navigation hero footer button card form contact-form testimonials case-studies blog pricing faq team gallery --non-interactive
+
+          # Create comprehensive pages
+          webkit page create about contact services portfolio blog faq team pricing --non-interactive
+          webkit page create blog/[slug] --dynamic --non-interactive
+          webkit page create portfolio/[id] --dynamic --non-interactive
+
+          # Test production build
+          NODE_ENV=production webkit build --minify --sourcemap=false
+
+          # Verify build output
+          if [ -d ".svelte-kit/build" ]; then
+            echo "✅ Production build successful"
+            echo "📦 Build size: $(du -sh .svelte-kit/build | cut -f1)"
+          else
+            echo "❌ Production build failed"
+            exit 1
+          fi
+
+          cd ..
+          rm -rf deployment-test
+
+      - name: Performance benchmark
+        run: |
+          # Run performance benchmarks
+          node scripts/performance-test.js --benchmark
+
+      - name: Generate deployment report
+        run: |
+          cat > deployment-report.md << EOF
+          # Deployment Test Report
+
+          ## Environment
+          - **Platform**: Ubuntu Latest (GitHub Actions)
+          - **Node.js**: 20.x
+          - **Bun**: Latest
+          - **Commit**: ${{ github.sha }}
+
+          ## Tests Performed
+          - ✅ CLI installation and setup
+          - ✅ Project initialization with theme
+          - ✅ Component library installation (15 components)
+          - ✅ Page creation with dynamic routes
+          - ✅ Production build optimization
+          - ✅ Build output verification
+          - ✅ Performance benchmarks
+
+          ## Results
+          - **Status**: All tests passed
+          - **Build Time**: Measured during execution
+          - **Bundle Size**: Optimized for production
+
+          ## Generated at: $(date)
+          EOF
+
+      - name: Upload deployment artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: deployment-test-results-${{ github.sha }}
+          path: deployment-report.md
+
+  quality-gate:
+    name: Quality Gate Check
+    runs-on: ubuntu-latest
+    needs: [test, documentation, security, integration, deployment-test]
+    if: always()
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'bun'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Aggregate quality metrics
+        run: |
+          echo "## 🎯 Quality Gate Assessment" > quality-report.md
+          echo "" >> quality-report.md
+          echo "### Test Results Summary" >> quality-report.md
+
+          # Check previous job statuses
+          if [ "${{ needs.test.result }}" = "success" ]; then
+            echo "- ✅ Unit Tests: PASSED" >> quality-report.md
+          else
+            echo "- ❌ Unit Tests: FAILED" >> quality-report.md
+          fi
+
+          if [ "${{ needs.documentation.result }}" = "success" ]; then
+            echo "- ✅ Documentation Tests: PASSED" >> quality-report.md
+          else
+            echo "- ❌ Documentation Tests: FAILED" >> quality-report.md
+          fi
+
+          if [ "${{ needs.security.result }}" = "success" ]; then
+            echo "- ✅ Security Audit: PASSED" >> quality-report.md
+          else
+            echo "- ❌ Security Audit: FAILED" >> quality-report.md
+          fi
+
+          if [ "${{ needs.integration.result }}" = "success" ]; then
+            echo "- ✅ Integration Tests: PASSED" >> quality-report.md
+          else
+            echo "- ❌ Integration Tests: FAILED" >> quality-report.md
+          fi
+
+          if [ "${{ needs.deployment-test.result }}" = "success" ]; then
+            echo "- ✅ Deployment Tests: PASSED" >> quality-report.md
+          else
+            echo "- ❌ Deployment Tests: FAILED" >> quality-report.md
+          fi
+
+          echo "" >> quality-report.md
+          echo "### Quality Metrics" >> quality-report.md
+          echo "- **Coverage**: Minimum 80% required" >> quality-report.md
+          echo "- **Performance**: Benchmarks must pass" >> quality-report.md
+          echo "- **Security**: No high-severity vulnerabilities" >> quality-report.md
+          echo "- **Build Time**: Projects must build within 60s" >> quality-report.md
+          echo "- **Code Quality**: Linting must pass" >> quality-report.md
+
+      - name: Determine quality gate status
+        run: |
+          if [ "${{ needs.test.result }}" = "success" ] && \
+             [ "${{ needs.documentation.result }}" = "success" ] && \
+             [ "${{ needs.security.result }}" = "success" ] && \
+             [ "${{ needs.integration.result }}" = "success" ] && \
+             [ "${{ needs.deployment-test.result }}" = "success" ]; then
+            echo "✅ QUALITY GATE: PASSED" >> quality-report.md
+            echo "All quality checks passed successfully!"
+          else
+            echo "❌ QUALITY GATE: FAILED" >> quality-report.md
+            echo "Some quality checks failed. Review the report above."
+            exit 1
+          fi
+
+      - name: Upload quality report
+        uses: actions/upload-artifact@v3
+        with:
+          name: quality-gate-report-${{ github.sha }}
+          path: quality-report.md
+
+      - name: Comment quality gate on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'quality-report.md';
+
+            if (fs.existsSync(path)) {
+              const report = fs.readFileSync(path, 'utf8');
+              const status = report.includes('✅ QUALITY GATE: PASSED') ? '✅' : '❌';
+
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: `## 🎯 Quality Gate Status ${status}\n\n${report}\n\n---\n*Generated by WebKit CLI CI/CD Pipeline*`
+              });
+            }

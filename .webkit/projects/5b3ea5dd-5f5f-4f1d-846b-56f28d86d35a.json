@@ -1,0 +1,43 @@
+{
+  "id": "5b3ea5dd-5f5f-4f1d-846b-56f28d86d35a",
+  "name": "Test Project",
+  "version": "0.1.0",
+  "description": "A test project",
+  "template": "minimal",
+  "createdAt": "2025-09-21T02:41:42.425Z",
+  "updatedAt": "2025-09-21T02:41:42.425Z",
+  "settings": {
+    "devServer": {
+      "port": 3000,
+      "host": "localhost"
+    },
+    "build": {
+      "outputDir": "build",
+      "assetsDir": "assets"
+    },
+    "deploy": {
+      "provider": "local",
+      "config": {}
+    }
+  },
+  "features": [],
+  "components": [],
+  "dependencies": {
+    "production": [],
+    "development": []
+  },
+  "codeQuality": {
+    "linting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "formatting": {
+      "tool": "ultracite",
+      "config": {}
+    },
+    "testing": {
+      "framework": "vitest",
+      "config": {}
+    }
+  }
+}

@@ -1,0 +1,508 @@
+openapi: 3.0.0
+info:
+  title: Consulting Website API
+  description: API endpoints for the consulting website scaffolding feature
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      description: Returns the health status of the website
+      tags:
+        - System
+      responses:
+        '200':
+          description: Health check successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: healthy
+                  timestamp:
+                    type: string
+                    format: date-time
+                  version:
+                    type: string
+                    example: 1.0.0
+
+  /config:
+    get:
+      summary: Get website configuration
+      description: Returns the public website configuration
+      tags:
+        - Configuration
+      responses:
+        '200':
+          description: Configuration retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  site:
+                    $ref: '#/components/schemas/SiteConfig'
+                  navigation:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NavigationItem'
+                  theme:
+                    $ref: '#/components/schemas/ThemeConfig'
+
+  /contact:
+    post:
+      summary: Submit contact form
+      description: Submit a contact form message
+      tags:
+        - Contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactForm'
+      responses:
+        '200':
+          description: Contact form submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: Thank you for your message. We'll get back to you soon.
+        '400':
+          description: Invalid form data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  errors:
+                    type: array
+                    items:
+                      type: string
+                      example: Email is required
+
+  /services:
+    get:
+      summary: Get all services
+      description: Returns all available consulting services
+      tags:
+        - Services
+      responses:
+        '200':
+          description: Services retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Service'
+
+  /services/{serviceId}:
+    get:
+      summary: Get specific service
+      description: Returns details for a specific service
+      tags:
+        - Services
+      parameters:
+        - name: serviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Service retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Service'
+        '404':
+          description: Service not found
+
+  /team:
+    get:
+      summary: Get team members
+      description: Returns all team members
+      tags:
+        - Team
+      responses:
+        '200':
+          description: Team members retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamMember'
+
+  /case-studies:
+    get:
+      summary: Get case studies
+      description: Returns all case studies with optional filtering
+      tags:
+        - Case Studies
+      parameters:
+        - name: featured
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Case studies retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CaseStudy'
+
+  /blog/posts:
+    get:
+      summary: Get blog posts
+      description: Returns blog posts with pagination
+      tags:
+        - Blog
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Blog posts retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  posts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/BlogPost'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /blog/posts/{slug}:
+    get:
+      summary: Get blog post by slug
+      description: Returns a specific blog post
+      tags:
+        - Blog
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Blog post retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogPost'
+        '404':
+          description: Blog post not found
+
+components:
+  schemas:
+    SiteConfig:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Consulting Pro
+        description:
+          type: string
+          example: Professional consulting services
+        url:
+          type: string
+          format: uri
+        ogImage:
+          type: string
+        links:
+          type: object
+          properties:
+            twitter:
+              type: string
+              format: uri
+            linkedin:
+              type: string
+              format: uri
+            github:
+              type: string
+              format: uri
+
+    NavigationItem:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Services
+        href:
+          type: string
+          example: /services
+        description:
+          type: string
+          example: Our consulting services
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavigationItem'
+
+    ThemeConfig:
+      type: object
+      properties:
+        name:
+          type: string
+          example: corporate
+        primary:
+          type: string
+          example: blue
+        secondary:
+          type: string
+          example: gray
+        accent:
+          type: string
+          example: teal
+        radius:
+          type: string
+          example: 0.5rem
+
+    ContactForm:
+      type: object
+      required:
+        - name
+        - email
+        - message
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: John Doe
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        phone:
+          type: string
+          example: +1 (555) 123-4567
+        company:
+          type: string
+          example: Acme Corp
+        service:
+          type: string
+          example: Business Strategy
+        message:
+          type: string
+          minLength: 10
+          maxLength: 1000
+          example: I would like to discuss your consulting services.
+
+    Service:
+      type: object
+      properties:
+        id:
+          type: string
+          example: strategy
+        title:
+          type: string
+          example: Business Strategy
+        description:
+          type: string
+          example: Strategic planning and business transformation
+        features:
+          type: array
+          items:
+            type: string
+        pricing:
+          type: object
+          properties:
+            type:
+              type: string
+              enum: [fixed, hourly, custom]
+            amount:
+              type: number
+            currency:
+              type: string
+              example: USD
+            unit:
+              type: string
+              example: hour
+
+    TeamMember:
+      type: object
+      properties:
+        id:
+          type: string
+          example: john-doe
+        name:
+          type: string
+          example: John Doe
+        title:
+          type: string
+          example: Senior Consultant
+        bio:
+          type: string
+          example: Experienced consultant with 10+ years in strategy...
+        photo:
+          type: string
+          example: /images/team/john-doe.jpg
+        email:
+          type: string
+          format: email
+        expertise:
+          type: array
+          items:
+            type: string
+
+    CaseStudy:
+      type: object
+      properties:
+        id:
+          type: string
+          example: tech-transformation
+        title:
+          type: string
+          example: Digital Transformation Success
+        client:
+          type: string
+          example: Tech Corp
+        industry:
+          type: string
+          example: Technology
+        challenge:
+          type: string
+          example: Outdated systems and processes...
+        solution:
+          type: string
+          example: Comprehensive digital transformation...
+        results:
+          type: array
+          items:
+            type: string
+        services:
+          type: array
+          items:
+            type: string
+        featured:
+          type: boolean
+          default: false
+
+    BlogPost:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+          example: future-of-consulting
+        title:
+          type: string
+          example: The Future of Business Consulting
+        excerpt:
+          type: string
+          example: Exploring emerging trends in the consulting industry...
+        content:
+          type: string
+        author:
+          type: string
+          example: Jane Smith
+        category:
+          type: string
+          example: Industry Trends
+        tags:
+          type: array
+          items:
+            type: string
+        featuredImage:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [draft, published, archived]
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 10
+        total:
+          type: integer
+          example: 25
+        totalPages:
+          type: integer
+          example: 3
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: An error occurred
+        errors:
+          type: array
+          items:
+            type: string
+
+tags:
+  - name: System
+    description: System endpoints
+  - name: Configuration
+    description: Website configuration
+  - name: Contact
+    description: Contact form functionality
+  - name: Services
+    description: Consulting services
+  - name: Team
+    description: Team members
+  - name: Case Studies
+    description: Client success stories
+  - name: Blog
+    description: Blog functionality

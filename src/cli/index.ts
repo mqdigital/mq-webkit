@@ -47,15 +47,37 @@ program
 // Configure command
 program
 	.command('init')
-	.description('Initialize a new WebKit project')
+	.description('Initialize a new WebKit project with enhanced configuration')
 	.argument('[project-name]', 'Name of the project to create')
 	.option('-t, --template <template>', 'Project template to use', 'base')
 	.option('-d, --dir <directory>', 'Target directory', '.')
 	.option('--skip-install', 'Skip dependency installation')
 	.option('--skip-git', 'Skip git initialization')
+	.option('--theme <theme>', 'Daisy UI theme (light, dark, corporate)', 'light')
+	.option('--components <components>', 'Comma-separated list of components to include')
+	.option('--port <port>', 'Development server port', '5173')
+	.option('--package-manager <manager>', 'Package manager (bun, npm)', 'bun')
+	.option('--non-interactive', 'Run in non-interactive mode')
+	.option('--force', 'Force overwrite existing directory')
+	.option('--skip-dependency-check', 'Skip dependency validation (use with caution)')
+	.option('--allow-incompatible-deps', 'Allow incompatible dependencies (use with caution)')
 	.action(async (projectName, options) => {
 		const { init } = await import('./commands/init.ts');
 		await init(projectName, options);
+	});
+
+// Test command for debugging
+program
+	.command('init-test')
+	.description('Test version of init command for debugging')
+	.argument('[project-name]', 'Name of the project to create')
+	.option('-t, --template <template>', 'Project template to use', 'base')
+	.option('-d, --dir <directory>', 'Target directory', '.')
+	.option('--theme <theme>', 'Daisy UI theme (light, dark, corporate)', 'light')
+	.option('--non-interactive', 'Run in non-interactive mode')
+	.action(async (projectName, options) => {
+		const { initTest } = await import('./commands/init-test.ts');
+		await initTest(projectName, options);
 	});
 
 // Template command
@@ -92,6 +114,48 @@ program
 	.action(async (action, moduleName, options) => {
 		const { module } = await import('./commands/module.ts');
 		await module(action, moduleName, options);
+	});
+
+// Configuration management command (simplified - shadcn/ui-inspired)
+program
+	.command('config')
+	.description('Show and validate file-based configuration (edit files directly for changes)')
+	.argument('<action>', 'Action to perform (show, validate)')
+	.argument('[key]', 'Configuration key to show (for show action)')
+	.action(async (action, key, options) => {
+		const { config } = await import('./commands/config.ts');
+		await config(action, key, options);
+	});
+
+// Bootstrap command for initial setup
+program
+	.command('bootstrap')
+	.description('Bootstrap a new project with WebKit CLI')
+	.argument('[project-name]', 'Name of the project to create')
+	.option('-t, --template <template>', 'Project template to use', 'base')
+	.option('-d, --dir <directory>', 'Target directory', '.')
+	.option('--theme <theme>', 'Daisy UI theme', 'light')
+	.option('--components <components>', 'Comma-separated list of components')
+	.option('--non-interactive', 'Run in non-interactive mode')
+	.action(async (projectName, options) => {
+		const { bootstrap } = await import('./commands/bootstrap.ts');
+		await bootstrap(projectName, options);
+	});
+
+// Page creation command
+program
+	.command('page')
+	.description('Create and manage pages with multiple components')
+	.argument('<action>', 'Action to perform (create, list, info)')
+	.argument('[page-name]', 'Name of the page to create')
+	.option('--components <components>', 'Comma-separated list of components to add')
+	.option('--title <title>', 'Page title')
+	.option('--description <description>', 'Page description')
+	.option('-f, --force', 'Overwrite existing page')
+	.option('--template <template>', 'Page template to use')
+	.action(async (action, pageName, options) => {
+		const { page } = await import('./commands/page.ts');
+		await page(action, pageName, options);
 	});
 
 // Component management commands
@@ -236,6 +300,18 @@ program
 	.action(async (componentName, options) => {
 		const { upgrade } = await import('./commands/upgrade.ts');
 		await upgrade(componentName, options);
+	});
+
+// Health check command
+program
+	.command('health')
+	.description('Check project health and environment validation')
+	.option('--environment', 'Include environment detection and validation')
+	.option('--detailed', 'Show detailed health report')
+	.option('--json', 'Output health report in JSON format')
+	.action(async (options) => {
+		const { health } = await import('./commands/health.ts');
+		await health(options);
 	});
 
 // Additional basic commands

@@ -1,0 +1,491 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "WebKit CLI Enhancement Commands",
+    "description": "API contracts for enhanced CLI commands with non-interactive options and page builder",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "CommandParameter": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique parameter identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name for prompts"
+          },
+          "description": {
+            "type": "string",
+            "description": "Parameter description"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["string", "number", "boolean", "select"],
+            "description": "Parameter data type"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether parameter is required"
+          },
+          "defaultValue": {
+            "description": "Default value if not provided"
+          },
+          "validation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationRule"
+            },
+            "description": "Validation rules"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Available options for select type"
+          },
+          "interactivePrompt": {
+            "type": "string",
+            "description": "Prompt text for interactive mode"
+          },
+          "commandLineFlag": {
+            "type": "string",
+            "description": "Command line flag"
+          }
+        },
+        "required": ["id", "name", "description", "type", "required"]
+      },
+      "ValidationRule": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["required", "minLength", "maxLength", "pattern", "min", "max", "custom"],
+            "description": "Validation type"
+          },
+          "value": {
+            "description": "Validation value or function"
+          },
+          "message": {
+            "type": "string",
+            "description": "Error message for failed validation"
+          }
+        },
+        "required": ["type", "message"]
+      },
+      "PageDefinition": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Page/route name"
+          },
+          "title": {
+            "type": "string",
+            "description": "Page title"
+          },
+          "description": {
+            "type": "string",
+            "description": "Page description"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentOrder"
+            },
+            "description": "Ordered list of components"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Additional page information"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation timestamp"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last modification timestamp"
+          }
+        },
+        "required": ["name", "title", "components", "metadata", "createdAt", "updatedAt"]
+      },
+      "ComponentOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Component identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Component display name"
+          },
+          "type": {
+            "type": "string",
+            "description": "Component type"
+          },
+          "order": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Position in page"
+          },
+          "config": {
+            "$ref": "#/components/schemas/ComponentConfig",
+            "description": "Component-specific configuration"
+          },
+          "sectionId": {
+            "type": "string",
+            "description": "Optional section identifier"
+          }
+        },
+        "required": ["id", "name", "type", "order", "config"]
+      },
+      "ComponentConfig": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "styling": {
+            "$ref": "#/components/schemas/ComponentStyling"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ComponentData"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ComponentStyling": {
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string"
+          },
+          "colors": {
+            "type": "object"
+          },
+          "spacing": {
+            "type": "string"
+          },
+          "layout": {
+            "type": "string"
+          }
+        }
+      },
+      "ComponentData": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "PageMetadata": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "seoTitle": {
+            "type": "string"
+          },
+          "seoDescription": {
+            "type": "string"
+          }
+        }
+      },
+      "DestructiveOperationWarning": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "description": "Unique operation identifier"
+          },
+          "operationType": {
+            "type": "string",
+            "enum": ["page-overwrite", "component-replace", "file-delete"],
+            "description": "Type of destructive operation"
+          },
+          "targetPath": {
+            "type": "string",
+            "description": "File or resource being modified"
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": ["low", "medium", "high"],
+            "description": "Risk assessment"
+          },
+          "warningMessage": {
+            "type": "string",
+            "description": "Warning to display to user"
+          },
+          "confirmationRequired": {
+            "type": "boolean",
+            "description": "Whether user confirmation is required"
+          },
+          "backupPath": {
+            "type": "string",
+            "description": "Path where backup will be created"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Warning creation timestamp"
+          }
+        },
+        "required": ["operationId", "operationType", "targetPath", "riskLevel", "warningMessage", "confirmationRequired", "timestamp"]
+      }
+    }
+  },
+  "paths": {
+    "/cli/component/add": {
+      "post": {
+        "summary": "Add component to project",
+        "description": "Add a component to the current project with interactive or non-interactive mode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "componentId": {
+                    "type": "string",
+                    "description": "Component identifier"
+                  },
+                  "nonInteractive": {
+                    "type": "boolean",
+                    "description": "Whether to run in non-interactive mode"
+                  },
+                  "config": {
+                    "$ref": "#/components/schemas/ComponentConfig",
+                    "description": "Component configuration"
+                  },
+                  "force": {
+                    "type": "boolean",
+                    "description": "Whether to force overwrite existing component"
+                  }
+                },
+                "required": ["componentId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Component added successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "componentId": {
+                      "type": "string"
+                    },
+                    "installedPath": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters"
+          },
+          "409": {
+            "description": "Component already exists"
+          }
+        }
+      }
+    },
+    "/cli/page/create": {
+      "post": {
+        "summary": "Create new page",
+        "description": "Create a new page with interactive or non-interactive component selection",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pageName": {
+                    "type": "string",
+                    "description": "Page name"
+                  },
+                  "nonInteractive": {
+                    "type": "boolean",
+                    "description": "Whether to run in non-interactive mode"
+                  },
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "List of component IDs to add"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Page title"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Page description"
+                  },
+                  "force": {
+                    "type": "boolean",
+                    "description": "Whether to force overwrite existing page"
+                  }
+                },
+                "required": ["pageName"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Page created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "page": {
+                      "$ref": "#/components/schemas/PageDefinition"
+                    },
+                    "createdPath": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters"
+          },
+          "409": {
+            "description": "Page already exists"
+          }
+        }
+      }
+    },
+    "/cli/commands/list": {
+      "get": {
+        "summary": "List available commands",
+        "description": "List all available CLI commands with their parameters",
+        "responses": {
+          "200": {
+            "description": "List of commands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "parameters": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/CommandParameter"
+                            }
+                          },
+                          "supportsNonInteractive": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cli/components/list": {
+      "get": {
+        "summary": "List available components",
+        "description": "List all available components that can be added to pages",
+        "responses": {
+          "200": {
+            "description": "List of components",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "components": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "configurable": {
+                            "type": "boolean"
+                          },
+                          "configSchema": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

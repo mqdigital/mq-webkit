@@ -44,6 +44,33 @@ interface ApiResponse<T = any> {
 /**
  * Components API class
  */
+// Export the addComponent function that tests expect
+export function addComponent(projectId: string, componentId: string, options: any = {}): Promise<any> {
+	const api = new ComponentsAPI();
+	return api.addComponent(projectId, {
+		componentId,
+		...options
+	});
+}
+
+// Export the removeComponent function that tests expect
+export function removeComponent(projectId: string, componentId: string, options: any = {}): Promise<any> {
+	const api = new ComponentsAPI();
+	return api.removeComponent(projectId, componentId, options);
+}
+
+// Export the listProjectComponents function that tests expect
+export function listProjectComponents(projectId: string): Promise<any> {
+	const api = new ComponentsAPI();
+	return api.listProjectComponents(projectId);
+}
+
+// Export the updateComponent function that tests expect
+export function updateComponent(projectId: string, componentId: string, options: any = {}): Promise<any> {
+	const api = new ComponentsAPI();
+	return api.updateComponent(componentId, options);
+}
+
 export class ComponentsAPI {
 	private readonly componentsDir: string;
 	private readonly projectComponents: Map<string, Component[]> = new Map();
@@ -179,7 +206,7 @@ export class ComponentsAPI {
 
 			return {
 				success: true,
-				data: component,
+				component,
 				message: 'Component added successfully'
 			};
 		} catch (error) {
@@ -198,7 +225,7 @@ export class ComponentsAPI {
 			const components = this.projectComponents.get(projectId) || [];
 			return {
 				success: true,
-				data: components
+				components
 			};
 		} catch (error) {
 			return {
@@ -241,7 +268,7 @@ export class ComponentsAPI {
 
 			return {
 				success: true,
-				data: component,
+				component,
 				message: 'Component updated successfully'
 			};
 		} catch (error) {
@@ -298,7 +325,7 @@ export class ComponentsAPI {
 			const components = this.getAvailableComponents();
 			return {
 				success: true,
-				data: components
+				components
 			};
 		} catch (error) {
 			return {
@@ -325,7 +352,7 @@ export class ComponentsAPI {
 
 			return {
 				success: true,
-				data: component
+				component
 			};
 		} catch (error) {
 			return {
