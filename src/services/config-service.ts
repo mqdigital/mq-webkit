@@ -444,9 +444,7 @@ export class ConfigurationService {
     for (const pattern of this.COMPATIBLE_DEPENDENCIES) {
       if (pattern.includes('*')) {
         // Convert wildcard pattern to regex
-        const regexPattern = pattern
-          .replace(/\*/g, '.*')
-          .replace(/\//g, '\\/');
+        const regexPattern = pattern.replace(/\*/g, '.*');
 
         const regex = new RegExp(`^${regexPattern}$`);
         if (regex.test(dependencyName)) {

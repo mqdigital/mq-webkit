@@ -1,6 +1,6 @@
 import chalk from 'chalk';
 import { Command } from 'commander';
-import { TemplateService } from '../../services/template-service.js';
+import { TemplateService } from '../../services/template-service.ts';
 
 /**
  * Manage project templates
@@ -23,14 +23,14 @@ export async function template(action?: string, templateName?: string, options: 
 			.description('List available templates')
 			.action(async () => {
 				try {
-					const templates = templateService.getTemplates();
+					const templates = templateService.getTemplatesWithNames();
 					console.log(chalk.blue('📋 Available templates:'));
 					console.log('');
 
-					templates.forEach(template => {
-						console.log(chalk.cyan(`  📁 ${template.id}`));
-						console.log(chalk.gray(`     ${template.name}`));
+					templates.forEach(({name, template}) => {
+						console.log(chalk.cyan(`  • ${name} (${template.name})`));
 						console.log(chalk.gray(`     ${template.description}`));
+						console.log(chalk.gray(`     ID: ${template.id}`));
 						console.log(chalk.gray(`     Version: ${template.version}`));
 						console.log(chalk.gray(`     Framework: ${template.framework}`));
 						console.log(chalk.gray(`     Features: ${template.features.join(', ')}`));

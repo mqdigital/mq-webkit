@@ -168,15 +168,15 @@ export class AssumedDefaults {
 			components: [],
 			modules: [],
 			dependencies: {
-				'react': '^18.0.0',
-				'react-dom': '^18.0.0',
+				'@sveltejs/kit': '^2.0.0',
+				'svelte': '^4.0.0',
 				'typescript': '^5.0.0',
 				'tailwindcss': '^3.0.0',
 				'daisyui': '^4.0.0',
-				'@types/react': '^18.0.0',
-				'@types/node': '^20.0.0',
+				'@sveltejs/adapter-auto': '^3.0.0',
+				'@sveltejs/adapter-cloudflare': '^4.0.0',
 				'vite': '^5.0.0',
-				'@vitejs/plugin-react': '^4.0.0'
+				'autoprefixer': '^10.0.0'
 			},
 			paths: {
 				source: './src',

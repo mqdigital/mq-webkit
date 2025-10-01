@@ -1,0 +1,346 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "WebKit CLI Validation API",
+    "description": "Contracts for validating WebKit CLI implementation through end-to-end testing",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "TestProject": {
+        "type": "object",
+        "required": ["projectName", "projectPath", "templateName", "templateId", "creationTimestamp", "status", "buildStatus"],
+        "properties": {
+          "projectName": {
+            "type": "string",
+            "description": "Name of the test project",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "minLength": 1
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Full path to the project directory"
+          },
+          "templateName": {
+            "type": "string",
+            "description": "Template used (base, cms, modern)",
+            "enum": ["base", "cms", "modern"]
+          },
+          "templateId": {
+            "type": "string",
+            "description": "UUID of the template",
+            "format": "uuid"
+          },
+          "creationTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When project was created"
+          },
+          "status": {
+            "type": "string",
+            "description": "Current project status",
+            "enum": ["pending", "creating", "created", "failed"]
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Module"
+            },
+            "description": "Installed modules"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Page"
+            },
+            "description": "Created pages"
+          },
+          "buildStatus": {
+            "type": "string",
+            "description": "Project build status",
+            "enum": ["not_built", "building", "success", "failed"]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "description": "Errors encountered during creation"
+          }
+        }
+      },
+      "Module": {
+        "type": "object",
+        "required": ["moduleName", "version", "installStatus"],
+        "properties": {
+          "moduleName": {
+            "type": "string",
+            "description": "Name of the module",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "description": "Module version",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"
+          },
+          "installStatus": {
+            "type": "string",
+            "description": "Module installation status",
+            "enum": ["not_installed", "installing", "installed", "failed"]
+          },
+          "installTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When module was installed"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Module dependencies"
+          },
+          "configFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Configuration files created"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Installation errors"
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "required": ["pageName", "pagePath", "contentType", "creationTimestamp", "status"],
+        "properties": {
+          "pageName": {
+            "type": "string",
+            "description": "Name of the page",
+            "minLength": 1
+          },
+          "pagePath": {
+            "type": "string",
+            "description": "File path relative to project root"
+          },
+          "template": {
+            "type": "string",
+            "description": "Page template used"
+          },
+          "contentType": {
+            "type": "string",
+            "description": "Page content type",
+            "enum": ["markdown", "svelte", "html"]
+          },
+          "creationTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When page was created"
+          },
+          "status": {
+            "type": "string",
+            "description": "Page creation status",
+            "enum": ["draft", "published", "failed"]
+          },
+          "buildOutput": {
+            "type": "string",
+            "description": "Build output location"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Page creation errors"
+          }
+        }
+      },
+      "CLICommand": {
+        "type": "object",
+        "required": ["command", "args", "executionTimestamp", "exitCode", "success"],
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "CLI command executed",
+            "enum": ["init", "bootstrap", "template", "module", "build", "dev"]
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Command arguments"
+          },
+          "executionTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When command was executed"
+          },
+          "exitCode": {
+            "type": "integer",
+            "description": "Command exit code",
+            "minimum": 0
+          },
+          "stdout": {
+            "type": "string",
+            "description": "Standard output"
+          },
+          "stderr": {
+            "type": "string",
+            "description": "Standard error"
+          },
+          "executionTime": {
+            "type": "number",
+            "description": "Execution time in milliseconds",
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Whether command succeeded"
+          }
+        }
+      },
+      "ValidationResult": {
+        "type": "object",
+        "required": ["validationId", "testProject", "commandsExecuted", "overallSuccess", "validationTimestamp", "findings"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "description": "Unique validation identifier",
+            "format": "uuid"
+          },
+          "testProject": {
+            "$ref": "#/components/schemas/TestProject"
+          },
+          "commandsExecuted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CLICommand"
+            },
+            "description": "Commands executed during validation"
+          },
+          "overallSuccess": {
+            "type": "boolean",
+            "description": "Whether all validations passed"
+          },
+          "validationTimestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When validation was performed"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationFinding"
+            },
+            "description": "Issues found during validation"
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recommendations for improvements"
+          }
+        }
+      },
+      "ValidationFinding": {
+        "type": "object",
+        "required": ["findingId", "severity", "category", "title", "description", "reproductionSteps", "expectedBehavior", "actualBehavior"],
+        "properties": {
+          "findingId": {
+            "type": "string",
+            "description": "Unique finding identifier",
+            "format": "uuid"
+          },
+          "severity": {
+            "type": "string",
+            "description": "Finding severity level",
+            "enum": ["critical", "major", "minor", "info"]
+          },
+          "category": {
+            "type": "string",
+            "description": "Finding category",
+            "enum": ["cli_command", "dependency", "template", "module", "build", "runtime"]
+          },
+          "title": {
+            "type": "string",
+            "description": "Brief description of the finding",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "description": "Detailed description",
+            "minLength": 1
+          },
+          "reproductionSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Steps to reproduce the issue",
+            "minItems": 1
+          },
+          "expectedBehavior": {
+            "type": "string",
+            "description": "What should have happened",
+            "minLength": 1
+          },
+          "actualBehavior": {
+            "type": "string",
+            "description": "What actually happened",
+            "minLength": 1
+          },
+          "suggestedFix": {
+            "type": "string",
+            "description": "Suggested fix for the issue"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["errorId", "errorType", "errorMessage", "timestamp", "resolved"],
+        "properties": {
+          "errorId": {
+            "type": "string",
+            "description": "Unique error identifier",
+            "format": "uuid"
+          },
+          "errorType": {
+            "type": "string",
+            "description": "Error type",
+            "enum": ["validation_error", "file_system_error", "dependency_error", "template_error", "module_error", "build_error"]
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Human-readable error message",
+            "minLength": 1
+          },
+          "technicalDetails": {
+            "type": "string",
+            "description": "Technical error details"
+          },
+          "context": {
+            "type": "string",
+            "description": "Context where error occurred"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When error occurred"
+          },
+          "resolved": {
+            "type": "boolean",
+            "description": "Whether error was resolved"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,653 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "WebKit CLI Validation Workflow",
+    "description": "Workflow contracts for end-to-end CLI validation testing",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/validation/start": {
+      "post": {
+        "summary": "Start CLI validation process",
+        "description": "Initiates end-to-end validation of WebKit CLI implementation",
+        "operationId": "startValidation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation started successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationStartResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid validation request"
+          }
+        }
+      }
+    },
+    "/validation/create-project": {
+      "post": {
+        "summary": "Create test project",
+        "description": "Creates a test WebKit project using CLI commands",
+        "operationId": "createTestProject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Project created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCreationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid project creation parameters"
+          },
+          "500": {
+            "description": "Project creation failed"
+          }
+        }
+      }
+    },
+    "/validation/install-module": {
+      "post": {
+        "summary": "Install module in project",
+        "description": "Installs a specified module in the test project",
+        "operationId": "installModule",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleInstallationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Module installed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModuleInstallationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid module installation parameters"
+          },
+          "404": {
+            "description": "Module not found"
+          },
+          "500": {
+            "description": "Module installation failed"
+          }
+        }
+      }
+    },
+    "/validation/create-pages": {
+      "post": {
+        "summary": "Create pages in project",
+        "description": "Creates multiple pages in the test project",
+        "operationId": "createPages",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageCreationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pages created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageCreationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid page creation parameters"
+          },
+          "500": {
+            "description": "Page creation failed"
+          }
+        }
+      }
+    },
+    "/validation/build-project": {
+      "post": {
+        "summary": "Build test project",
+        "description": "Builds the test project to validate functionality",
+        "operationId": "buildProject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Project built successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid build parameters"
+          },
+          "500": {
+            "description": "Project build failed"
+          }
+        }
+      }
+    },
+    "/validation/complete": {
+      "post": {
+        "summary": "Complete validation",
+        "description": "Completes the validation process and generates results",
+        "operationId": "completeValidation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationCompletionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation completed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid completion request"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ValidationRequest": {
+        "type": "object",
+        "required": ["validationName", "testDirectory"],
+        "properties": {
+          "validationName": {
+            "type": "string",
+            "description": "Name of the validation session"
+          },
+          "testDirectory": {
+            "type": "string",
+            "description": "Directory for test projects"
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Templates to test"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Modules to install"
+          }
+        }
+      },
+      "ValidationStartResponse": {
+        "type": "object",
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["started", "already_running"]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ProjectCreationRequest": {
+        "type": "object",
+        "required": ["validationId", "projectName", "templateName"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "templateName": {
+            "type": "string",
+            "enum": ["base", "cms", "modern"]
+          },
+          "options": {
+            "type": "object",
+            "properties": {
+              "packageManager": {
+                "type": "string",
+                "enum": ["npm", "bun", "yarn"]
+              },
+              "theme": {
+                "type": "string"
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 1024,
+                "maximum": 65535
+              }
+            }
+          }
+        }
+      },
+      "ProjectCreationResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "project": {
+            "$ref": "#/components/schemas/TestProject"
+          },
+          "command": {
+            "$ref": "#/components/schemas/CLICommand"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            }
+          }
+        }
+      },
+      "ModuleInstallationRequest": {
+        "type": "object",
+        "required": ["validationId", "projectName", "moduleName"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "moduleName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "ModuleInstallationResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "module": {
+            "$ref": "#/components/schemas/Module"
+          },
+          "command": {
+            "$ref": "#/components/schemas/CLICommand"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PageCreationRequest": {
+        "type": "object",
+        "required": ["validationId", "projectName", "pages"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PageDefinition"
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "PageDefinition": {
+        "type": "object",
+        "required": ["pageName", "contentType"],
+        "properties": {
+          "pageName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string",
+            "enum": ["markdown", "svelte", "html"]
+          },
+          "template": {
+            "type": "string"
+          }
+        }
+      },
+      "PageCreationResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Page"
+            }
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CLICommand"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BuildRequest": {
+        "type": "object",
+        "required": ["validationId", "projectName"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "buildType": {
+            "type": "string",
+            "enum": ["development", "production"],
+            "default": "development"
+          }
+        }
+      },
+      "BuildResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "buildStatus": {
+            "type": "string",
+            "enum": ["not_built", "building", "success", "failed"]
+          },
+          "command": {
+            "$ref": "#/components/schemas/CLICommand"
+          },
+          "buildTime": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ValidationCompletionRequest": {
+        "type": "object",
+        "required": ["validationId"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "includeRecommendations": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "TestProject": {
+        "type": "object",
+        "required": ["projectName", "projectPath", "templateName", "templateId", "creationTimestamp", "status", "buildStatus"],
+        "properties": {
+          "projectName": {
+            "type": "string"
+          },
+          "projectPath": {
+            "type": "string"
+          },
+          "templateName": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "creationTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "buildStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "CLICommand": {
+        "type": "object",
+        "required": ["command", "args", "executionTimestamp", "exitCode", "success"],
+        "properties": {
+          "command": {
+            "type": "string"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "executionTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "exitCode": {
+            "type": "integer"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Module": {
+        "type": "object",
+        "required": ["moduleName", "version", "installStatus"],
+        "properties": {
+          "moduleName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "installStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "required": ["pageName", "pagePath", "contentType", "creationTimestamp", "status"],
+        "properties": {
+          "pageName": {
+            "type": "string"
+          },
+          "pagePath": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "creationTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["errorId", "errorType", "errorMessage", "timestamp", "resolved"],
+        "properties": {
+          "errorId": {
+            "type": "string"
+          },
+          "errorType": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resolved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ValidationResult": {
+        "type": "object",
+        "required": ["validationId", "testProject", "commandsExecuted", "overallSuccess", "validationTimestamp", "findings"],
+        "properties": {
+          "validationId": {
+            "type": "string"
+          },
+          "testProject": {
+            "$ref": "#/components/schemas/TestProject"
+          },
+          "commandsExecuted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CLICommand"
+            }
+          },
+          "overallSuccess": {
+            "type": "boolean"
+          },
+          "validationTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationFinding"
+            }
+          }
+        }
+      },
+      "ValidationFinding": {
+        "type": "object",
+        "required": ["findingId", "severity", "category", "title", "description", "reproductionSteps", "expectedBehavior", "actualBehavior"],
+        "properties": {
+          "findingId": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reproductionSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expectedBehavior": {
+            "type": "string"
+          },
+          "actualBehavior": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "webkit-cli-test-framework",
+  "version": "1.0.0",
+  "description": "Comprehensive testing framework for WebKit CLI",
+  "main": "runner.js",
+  "type": "module",
+  "scripts": {
+    "test": "node runner.js",
+    "test:comprehensive": "node runner.js --comprehensive",
+    "test:help": "node runner.js --category help",
+    "test:templates": "node runner.js --category template",
+    "test:init": "node runner.js --category init",
+    "test:modules": "node runner.js --category module",
+    "test:pages": "node runner.js --category page",
+    "test:build": "node runner.js --category build",
+    "test:integration": "node runner.js --category integration",
+    "report": "node reports/generate-report.js"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "commander": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "webkit",
+    "cli",
+    "testing",
+    "framework",
+    "validation"
+  ],
+  "author": "WebKit Team",
+  "license": "MIT"
+}

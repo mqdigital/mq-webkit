@@ -1,0 +1,531 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "CLI Testing API Schema",
+    "description": "Schema for comprehensive CLI testing and validation",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "TestSession": {
+        "type": "object",
+        "required": ["sessionId", "timestamp", "status", "testResults", "summary"],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the test session"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the test session started"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/EnvironmentInfo"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TestSessionStatus"
+          },
+          "testResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestResult"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TestSummary"
+          }
+        }
+      },
+      "TestResult": {
+        "type": "object",
+        "required": ["testId", "commandType", "command", "executionResult", "validationResult", "status", "duration"],
+        "properties": {
+          "testId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique identifier for the test"
+          },
+          "commandType": {
+            "$ref": "#/components/schemas/CommandType"
+          },
+          "command": {
+            "type": "string",
+            "description": "Actual command executed"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/CommandParameters"
+          },
+          "executionResult": {
+            "$ref": "#/components/schemas/ExecutionResult"
+          },
+          "validationResult": {
+            "$ref": "#/components/schemas/ValidationResult"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TestStatus"
+          },
+          "duration": {
+            "type": "number",
+            "description": "Execution time in milliseconds"
+          },
+          "fixesApplied": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FixRecord"
+            }
+          }
+        }
+      },
+      "CLICommand": {
+        "type": "object",
+        "required": ["commandId", "name", "description", "parameters", "expectedBehavior", "successCriteria", "category"],
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Command name (e.g., 'init', 'template', 'module')"
+          },
+          "description": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParameterDefinition"
+            }
+          },
+          "expectedBehavior": {
+            "$ref": "#/components/schemas/ExpectedBehavior"
+          },
+          "successCriteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuccessCriterion"
+            }
+          },
+          "category": {
+            "$ref": "#/components/schemas/CommandCategory"
+          }
+        }
+      },
+      "TestProject": {
+        "type": "object",
+        "required": ["projectId", "projectName", "template", "path", "status"],
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "template": {
+            "$ref": "#/components/schemas/Template"
+          },
+          "path": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          },
+          "modulesInstalled": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Module"
+            }
+          },
+          "pagesCreated": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Page"
+            }
+          },
+          "buildStatus": {
+            "$ref": "#/components/schemas/BuildStatus"
+          }
+        }
+      },
+      "ValidationResult": {
+        "type": "object",
+        "required": ["validationId", "testId", "validationType", "expected", "actual", "passed", "details"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "validationType": {
+            "$ref": "#/components/schemas/ValidationType"
+          },
+          "expected": {
+            "description": "Expected result (type varies by validation type)"
+          },
+          "actual": {
+            "description": "Actual result (type varies by validation type)"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationDetail"
+            }
+          }
+        }
+      },
+      "FixRecord": {
+        "type": "object",
+        "required": ["fixId", "testId", "issueDescription", "fixType", "fixDescription", "timestamp", "verified"],
+        "properties": {
+          "fixId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "testId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issueDescription": {
+            "type": "string"
+          },
+          "fixType": {
+            "$ref": "#/components/schemas/FixType"
+          },
+          "fixDescription": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EnvironmentInfo": {
+        "type": "object",
+        "required": ["nodeVersion", "os", "architecture", "cliVersion", "timestamp"],
+        "properties": {
+          "nodeVersion": {
+            "type": "string"
+          },
+          "os": {
+            "type": "string"
+          },
+          "architecture": {
+            "type": "string"
+          },
+          "cliVersion": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommandParameters": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "projectName": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "moduleName": {
+            "type": "string"
+          },
+          "pageName": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "force": {
+            "type": "boolean"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ExecutionResult": {
+        "type": "object",
+        "required": ["exitCode", "stdout", "stderr", "duration", "success"],
+        "properties": {
+          "exitCode": {
+            "type": "integer"
+          },
+          "stdout": {
+            "type": "string"
+          },
+          "stderr": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "number"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExpectedBehavior": {
+        "type": "object",
+        "required": ["createsProject", "installsDependencies", "generatesFiles", "modifiesConfig", "expectedOutput"],
+        "properties": {
+          "createsProject": {
+            "type": "boolean"
+          },
+          "installsDependencies": {
+            "type": "boolean"
+          },
+          "generatesFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modifiesConfig": {
+            "type": "boolean"
+          },
+          "expectedOutput": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SuccessCriterion": {
+        "type": "object",
+        "required": ["criterion", "validationMethod", "expectedValue"],
+        "properties": {
+          "criterion": {
+            "type": "string"
+          },
+          "validationMethod": {
+            "type": "string"
+          },
+          "expectedValue": {
+            "description": "Expected value (type varies by criterion)"
+          }
+        }
+      },
+      "ValidationDetail": {
+        "type": "object",
+        "required": ["field", "expected", "actual", "passed"],
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "expected": {
+            "description": "Expected value"
+          },
+          "actual": {
+            "description": "Actual value"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Template": {
+        "type": "object",
+        "required": ["id", "name", "description", "files", "dependencies"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependencies": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Module": {
+        "type": "object",
+        "required": ["name", "version", "description", "files", "dependencies"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependencies": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Page": {
+        "type": "object",
+        "required": ["name", "title", "description", "path"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TestSummary": {
+        "type": "object",
+        "required": ["totalTests", "passedTests", "failedTests", "fixedTests", "successRate", "totalDuration"],
+        "properties": {
+          "totalTests": {
+            "type": "integer"
+          },
+          "passedTests": {
+            "type": "integer"
+          },
+          "failedTests": {
+            "type": "integer"
+          },
+          "fixedTests": {
+            "type": "integer"
+          },
+          "successRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "totalDuration": {
+            "type": "number"
+          },
+          "commandsTested": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "templatesTested": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modulesTested": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TestSessionStatus": {
+        "type": "string",
+        "enum": ["pending", "running", "completed", "failed"]
+      },
+      "TestStatus": {
+        "type": "string",
+        "enum": ["pending", "running", "passed", "failed", "fixed"]
+      },
+      "CommandType": {
+        "type": "string",
+        "enum": ["init", "template_list", "template_info", "module_install", "module_uninstall", "module_list", "page_create", "page_list", "build", "dev"]
+      },
+      "CommandCategory": {
+        "type": "string",
+        "enum": ["project_creation", "template_management", "module_management", "page_management", "build_process", "development"]
+      },
+      "ProjectStatus": {
+        "type": "string",
+        "enum": ["creating", "created", "configured", "built", "build_failed"]
+      },
+      "BuildStatus": {
+        "type": "string",
+        "enum": ["not_built", "building", "built", "build_failed"]
+      },
+      "ValidationType": {
+        "type": "string",
+        "enum": ["file_existence", "file_content", "command_output", "exit_code", "dependency_installation", "server_startup"]
+      },
+      "FixType": {
+        "type": "string",
+        "enum": ["configuration", "dependency", "code_patch", "workaround", "environment"]
+      },
+      "ParameterDefinition": {
+        "type": "object",
+        "required": ["name", "type", "required"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "defaultValue": {
+            "description": "Default value (type varies by parameter type)"
+          }
+        }
+      }
+    }
+  }
+}

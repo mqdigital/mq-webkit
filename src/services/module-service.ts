@@ -41,7 +41,7 @@ export class ModuleService {
 			version: '1.0.0',
 			description: 'Complete blog functionality with posts, categories, and tags',
 			type: 'blog',
-			dependencies: [],
+			dependencies: ['daisyui', 'tailwindcss', '@tailwindcss/typography'],
 			features: ['blog-posts', 'categories', 'tags', 'rss-feed', 'seo-friendly'],
 			files: [
 				'src/lib/components/blog/blog-post-card.svelte',
@@ -66,7 +66,7 @@ export class ModuleService {
 			version: '1.0.0',
 			description: 'Functional contact form with validation and email sending',
 			type: 'contact',
-			dependencies: [],
+			dependencies: ['daisyui', 'tailwindcss'],
 			features: ['form-validation', 'email-notification', 'spam-protection', 'file-upload'],
 			files: [
 				'src/lib/components/forms/contact-form.svelte',
@@ -84,7 +84,7 @@ export class ModuleService {
 			version: '1.0.0',
 			description: 'Project portfolio with categories, filtering, and detailed views',
 			type: 'projects',
-			dependencies: [],
+			dependencies: ['daisyui', 'tailwindcss', 'lucide-svelte'],
 			features: ['project-grid', 'project-categories', 'project-filtering', 'project-details', 'image-gallery'],
 			files: [
 				'src/lib/components/projects/project-card.svelte',
@@ -106,7 +106,7 @@ export class ModuleService {
 			version: '1.0.0',
 			description: 'Detailed case studies with challenges, solutions, and results',
 			type: 'case-studies',
-			dependencies: [],
+			dependencies: ['daisyui', 'tailwindcss'],
 			features: ['case-study-grid', 'challenge-solution-results', 'related-studies', 'downloadable-pdf'],
 			files: [
 				'src/lib/components/case-studies/case-study-card.svelte',
@@ -128,7 +128,7 @@ export class ModuleService {
 			version: '1.0.0',
 			description: 'Responsive image gallery with filtering and lightbox',
 			type: 'gallery',
-			dependencies: [],
+			dependencies: ['daisyui', 'tailwindcss', 'lucide-svelte'],
 			features: ['image-grid', 'category-filtering', 'lightbox', 'image-optimization', 'lazy-loading'],
 			files: [
 				'src/lib/components/gallery/gallery-grid.svelte',
@@ -147,7 +147,7 @@ export class ModuleService {
 			version: '1.0.0',
 			description: 'Frequently asked questions with search and categories',
 			type: 'faq',
-			dependencies: [],
+			dependencies: ['daisyui', 'tailwindcss'],
 			features: ['faq-categories', 'search-functionality', 'expandable-answers', 'rating-system'],
 			files: [
 				'src/lib/components/faq/faq-item.svelte',
@@ -357,7 +357,7 @@ export class ModuleService {
 	export let author: string;
 	export let slug: string;
 	export let category: string;
-	export let coverImage?: string;
+	export let coverImage: string | undefined = undefined;
 </script>
 
 <a href="/blog/{slug}" class="card bg-base-100 shadow-xl hover:shadow-2xl transition-shadow">
@@ -476,87 +476,147 @@ export class ModuleService {
 </script>
 
 {#if submitted}
-	<div class="alert alert-success" transition:fly={{ y: -20 }}>
+	<div
+		class="alert alert-success"
+		transition:fly={{ y: -20 }}
+		role="alert"
+		aria-live="polite"
+	>
 		<span>Thank you for your message! We'll get back to you soon.</span>
 	</div>
 {:else}
-	<form method="POST" action="/api/contact" on:submit|preventDefault={handleSubmit}>
-		<div class="grid md:grid-cols-2 gap-4">
+	<form
+		method="POST"
+		action="/api/contact"
+		on:submit|preventDefault={handleSubmit}
+		aria-label="Contact form"
+		novalidate
+	>
+		<fieldset class="grid md:grid-cols-2 gap-4">
+			<legend class="sr-only">Contact Information</legend>
+
 			<div class="form-control">
-				<label class="label">
+				<label for="contact-name" class="label">
 					<span class="label-text">Name *</span>
 				</label>
 				<input
+					id="contact-name"
 					type="text"
 					name="name"
 					bind:value={formData.name}
 					class="input input-bordered {errors.name ? 'input-error' : ''}"
 					required
+					aria-required="true"
+					aria-invalid={errors.name ? 'true' : 'false'}
+					aria-describedby={errors.name ? 'contact-name-error' : undefined}
+					autocomplete="name"
 				/>
 				{#if errors.name}
 					<label class="label">
-						<span class="label-text-alt text-error">{errors.name}</span>
+						<span
+							id="contact-name-error"
+							class="label-text-alt text-error"
+							role="alert"
+							aria-live="polite"
+						>
+							{errors.name}
+						</span>
 					</label>
 				{/if}
 			</div>
 
 			<div class="form-control">
-				<label class="label">
+				<label for="contact-email" class="label">
 					<span class="label-text">Email *</span>
 				</label>
 				<input
+					id="contact-email"
 					type="email"
 					name="email"
 					bind:value={formData.email}
 					class="input input-bordered {errors.email ? 'input-error' : ''}"
 					required
+					aria-required="true"
+					aria-invalid={errors.email ? 'true' : 'false'}
+					aria-describedby={errors.email ? 'contact-email-error' : undefined}
+					autocomplete="email"
 				/>
 				{#if errors.email}
 					<label class="label">
-						<span class="label-text-alt text-error">{errors.email}</span>
+						<span
+							id="contact-email-error"
+							class="label-text-alt text-error"
+							role="alert"
+							aria-live="polite"
+						>
+							{errors.email}
+						</span>
 					</label>
 				{/if}
 			</div>
 
 			<div class="form-control">
-				<label class="label">
+				<label for="contact-phone" class="label">
 					<span class="label-text">Phone</span>
 				</label>
 				<input
+					id="contact-phone"
 					type="tel"
 					name="phone"
 					bind:value={formData.phone}
 					class="input input-bordered"
+					aria-describedby="contact-phone-help"
+					autocomplete="tel"
 				/>
+				<span id="contact-phone-help" class="label-text-alt text-base-content/50">
+					Optional, for faster response
+				</span>
 			</div>
 
 			<div class="form-control">
-				<label class="label">
+				<label for="contact-subject" class="label">
 					<span class="label-text">Subject</span>
 				</label>
 				<input
+					id="contact-subject"
 					type="text"
 					name="subject"
 					bind:value={formData.subject}
 					class="input input-bordered"
+					aria-describedby="contact-subject-help"
+					autocomplete="off"
 				/>
+				<span id="contact-subject-help" class="label-text-alt text-base-content/50">
+					Optional, helps us direct your inquiry
+				</span>
 			</div>
-		</div>
+		</fieldset>
 
 		<div class="form-control mt-4">
-			<label class="label">
+			<label for="contact-message" class="label">
 				<span class="label-text">Message *</span>
 			</label>
 			<textarea
+				id="contact-message"
 				name="message"
 				bind:value={formData.message}
 				class="textarea textarea-bordered {errors.message ? 'textarea-error' : ''}"
 				rows={4}
 				required
+				aria-required="true"
+				aria-invalid={errors.message ? 'true' : 'false'}
+				aria-describedby={errors.message ? 'contact-message-error' : undefined}
 			></textarea>
 			{#if errors.message}
 				<label class="label">
-					<span class="label-text-alt text-error">{errors.message}</span>
+					<span
+						id="contact-message-error"
+						class="label-text-alt text-error"
+						role="alert"
+						aria-live="polite"
+					>
+						{errors.message}
+					</span>
 				</label>
 			{/if}
 		</div>
@@ -566,9 +626,11 @@ export class ModuleService {
 				type="submit"
 				class="btn btn-primary"
 				disabled={submitting}
+				aria-busy={submitting}
 			>
 				{#if submitting}
 					<span class="loading loading-spinner loading-sm"></span>
+					<span class="sr-only">Sending, please wait...</span>
 				{:else}
 					Send Message
 				{/if}
@@ -639,7 +701,7 @@ export class ModuleService {
 	export let description: string;
 	export let slug: string;
 	export let category: string;
-	export let imageUrl?: string;
+	export let imageUrl: string | undefined = undefined;
 	export let tags: string[] = [];
 </script>
 

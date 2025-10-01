@@ -1,0 +1,166 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "WebKit CLI Error Handling Contract",
+    "description": "Standardized error handling for WebKit CLI operations",
+    "version": "1.0.0"
+  },
+  "components": {
+    "schemas": {
+      "CLIError": {
+        "type": "object",
+        "required": ["errorCode", "errorMessage", "severity"],
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "Unique error identifier",
+            "pattern": "^WK_[A-Z_]+_[0-9]+$"
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "User-friendly error message",
+            "minLength": 1
+          },
+          "technicalDetails": {
+            "type": "string",
+            "description": "Technical explanation for debugging"
+          },
+          "recoverySteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Steps to resolve the error"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["critical", "error", "warning", "info"],
+            "description": "Error severity level"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the error occurred"
+          },
+          "command": {
+            "type": "string",
+            "description": "Command that failed"
+          },
+          "context": {
+            "type": "object",
+            "description": "Additional context about the error"
+          }
+        }
+      },
+      "ValidationError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CLIError"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "errorCode": {
+                "pattern": "^WK_VALIDATION_[0-9]+$"
+              },
+              "validationField": {
+                "type": "string",
+                "description": "Field that failed validation"
+              },
+              "expectedValue": {
+                "description": "Expected value or format"
+              },
+              "actualValue": {
+                "description": "Actual value that was provided"
+              }
+            }
+          }
+        ]
+      },
+      "DependencyError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CLIError"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "errorCode": {
+                "pattern": "^WK_DEPENDENCY_[0-9]+$"
+              },
+              "dependencyName": {
+                "type": "string",
+                "description": "Name of the problematic dependency"
+              },
+              "dependencyType": {
+                "type": "string",
+                "enum": ["missing", "incompatible", "version_conflict", "circular"]
+              },
+              "suggestedVersion": {
+                "type": "string",
+                "description": "Suggested version to use"
+              }
+            }
+          }
+        ]
+      },
+      "TemplateError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CLIError"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "errorCode": {
+                "pattern": "^WK_TEMPLATE_[0-9]+$"
+              },
+              "templateName": {
+                "type": "string",
+                "description": "Template name or ID that caused the error"
+              },
+              "templateIssue": {
+                "type": "string",
+                "enum": ["not_found", "invalid", "corrupted", "incompatible"]
+              },
+              "availableTemplates": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "List of available template names"
+              }
+            }
+          }
+        ]
+      },
+      "FileSystemError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CLIError"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "errorCode": {
+                "pattern": "^WK_FILESYSTEM_[0-9]+$"
+              },
+              "filePath": {
+                "type": "string",
+                "description": "Path that caused the error"
+              },
+              "fileOperation": {
+                "type": "string",
+                "enum": ["read", "write", "delete", "create", "copy"]
+              },
+              "permissions": {
+                "type": "string",
+                "description": "Required permissions that were missing"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -52,17 +52,46 @@ webkit preview
 - **Development Tools**: Hot reload and development server
 - **Production Ready**: Optimized build and deployment
 
+## Testing Your Project
+
+WebKit CLI includes comprehensive testing tools:
+
+```bash
+# Run all tests
+bun test
+
+# Run specific test categories
+bun test --unit          # Unit tests
+bun test --integration   # Integration tests
+bun test --e2e           # End-to-end tests
+
+# Run with coverage
+bun test --coverage
+
+# Generate test reports
+bun test --report
+```
+
+### Test Framework Features
+
+- **Contract Testing**: API validation
+- **Integration Testing**: Complete workflow testing
+- **Performance Testing**: Benchmarking and optimization
+- **Reporting**: HTML, JSON, and dashboard reports
+- **Validation**: Comprehensive validation and certification
+
 ## Next Steps
 
 1. **Customize**: Edit the configuration files
 2. **Add Content**: Create blog posts and pages
 3. **Style**: Customize themes and components
-4. **Deploy**: Build and deploy to your hosting platform
+4. **Test**: Run comprehensive tests to ensure quality
+5. **Deploy**: Build and deploy to your hosting platform
 
 ## Need Help?
 
-- Check the [CLI Guide](CLI-GUIDE.md) for detailed usage
-- Explore [Modules](MODULES.md) for more functionality
+- Check the [Testing Documentation](testing.md) for comprehensive testing guide
+- Explore the [CLI Guide](CLI-GUIDE.md) for detailed usage
 - Visit [Troubleshooting](TROUBLESHOOTING.md) for common issues
 - Learn about [Project Structure](PROJECT-STRUCTURE.md) for codebase organization
 - Check [Commands](COMMANDS.md) for complete command reference

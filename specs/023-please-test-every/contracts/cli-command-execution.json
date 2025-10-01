@@ -1,0 +1,236 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "WebKit CLI Command Execution Contract",
+    "description": "Contract for validating WebKit CLI command execution and results",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/cli/execute": {
+      "post": {
+        "summary": "Execute CLI command",
+        "description": "Executes a WebKit CLI command and returns results",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Command executed successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid command or parameters"
+          },
+          "500": {
+            "description": "Command execution failed"
+          }
+        }
+      }
+    },
+    "/cli/validate": {
+      "post": {
+        "summary": "Validate command result",
+        "description": "Validates the result of a CLI command execution",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CommandRequest": {
+        "type": "object",
+        "required": ["command", "args"],
+        "properties": {
+          "command": {
+            "type": "string",
+            "description": "The CLI command to execute",
+            "enum": ["webkit"]
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Command arguments"
+          },
+          "workingDirectory": {
+            "type": "string",
+            "description": "Working directory for command execution"
+          },
+          "timeout": {
+            "type": "integer",
+            "description": "Command execution timeout in milliseconds",
+            "default": 30000
+          }
+        }
+      },
+      "CommandResult": {
+        "type": "object",
+        "required": ["commandId", "command", "args", "exitCode", "stdout", "stderr", "executionTime", "timestamp"],
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "description": "Unique identifier for the command execution"
+          },
+          "command": {
+            "type": "string",
+            "description": "The executed command"
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Command arguments used"
+          },
+          "exitCode": {
+            "type": "integer",
+            "description": "Process exit code (0 = success)"
+          },
+          "stdout": {
+            "type": "string",
+            "description": "Standard output from command"
+          },
+          "stderr": {
+            "type": "string",
+            "description": "Standard error from command"
+          },
+          "executionTime": {
+            "type": "integer",
+            "description": "Execution time in milliseconds"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the command was executed"
+          },
+          "success": {
+            "type": "boolean",
+            "description": "Whether the command succeeded"
+          },
+          "filesCreated": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Files created by the command"
+          },
+          "filesModified": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Files modified by the command"
+          }
+        }
+      },
+      "ValidationRequest": {
+        "type": "object",
+        "required": ["commandResult", "validationRules"],
+        "properties": {
+          "commandResult": {
+            "$ref": "#/components/schemas/CommandResult"
+          },
+          "validationRules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationRule"
+            }
+          }
+        }
+      },
+      "ValidationRule": {
+        "type": "object",
+        "required": ["type", "target", "expected"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["exit_code", "output_contains", "file_exists", "file_contains", "directory_exists"],
+            "description": "Type of validation to perform"
+          },
+          "target": {
+            "type": "string",
+            "description": "Target of validation (file path, output substring, etc.)"
+          },
+          "expected": {
+            "type": "string",
+            "description": "Expected result"
+          },
+          "optional": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether validation is optional"
+          }
+        }
+      },
+      "ValidationResult": {
+        "type": "object",
+        "required": ["validationId", "type", "target", "expected", "actual", "passed"],
+        "properties": {
+          "validationId": {
+            "type": "string",
+            "description": "Unique identifier for the validation"
+          },
+          "type": {
+            "type": "string",
+            "description": "Type of validation performed"
+          },
+          "target": {
+            "type": "string",
+            "description": "What was validated"
+          },
+          "expected": {
+            "type": "string",
+            "description": "Expected result"
+          },
+          "actual": {
+            "type": "string",
+            "description": "Actual result"
+          },
+          "passed": {
+            "type": "boolean",
+            "description": "Whether validation passed"
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Error message for failed validations"
+          }
+        }
+      }
+    }
+  }
+}

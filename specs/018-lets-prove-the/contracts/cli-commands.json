@@ -1,0 +1,306 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "WebKit CLI Commands API",
+    "description": "Contract for WebKit CLI command interface",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/cli/init": {
+      "post": {
+        "summary": "Initialize new WebKit project",
+        "description": "Creates a new WebKit project with specified template and configuration",
+        "operationId": "initProject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Project successfully initialized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cli/bootstrap": {
+      "post": {
+        "summary": "Bootstrap new WebKit project",
+        "description": "Bootstraps a new WebKit project with interactive or non-interactive mode",
+        "operationId": "bootstrapProject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BootstrapRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Project successfully bootstrapped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BootstrapResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cli/templates": {
+      "get": {
+        "summary": "List available templates",
+        "description": "Returns list of available WebKit project templates",
+        "operationId": "listTemplates",
+        "responses": {
+          "200": {
+            "description": "Templates successfully retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplatesResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "InitRequest": {
+        "type": "object",
+        "required": ["projectName", "template"],
+        "properties": {
+          "projectName": {
+            "type": "string",
+            "description": "Name of the project to create",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "template": {
+            "type": "string",
+            "description": "Template name or ID to use",
+            "minLength": 1
+          },
+          "packageManager": {
+            "type": "string",
+            "enum": ["npm", "bun", "yarn"],
+            "default": "bun"
+          },
+          "theme": {
+            "type": "string",
+            "default": "light"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1024,
+            "maximum": 65535,
+            "default": 5173
+          },
+          "directory": {
+            "type": "string",
+            "default": "."
+          }
+        }
+      },
+      "InitResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Whether initialization was successful"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Path to created project"
+          },
+          "templateUsed": {
+            "type": "string",
+            "description": "Template that was used"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages"
+          }
+        }
+      },
+      "BootstrapRequest": {
+        "type": "object",
+        "required": ["projectName"],
+        "properties": {
+          "projectName": {
+            "type": "string",
+            "description": "Name of the project to create",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "template": {
+            "type": "string",
+            "description": "Template name to use",
+            "default": "base"
+          },
+          "theme": {
+            "type": "string",
+            "default": "light"
+          },
+          "directory": {
+            "type": "string",
+            "default": "."
+          },
+          "nonInteractive": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "BootstrapResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "description": "Whether bootstrap was successful"
+          },
+          "projectPath": {
+            "type": "string",
+            "description": "Path to created project"
+          },
+          "interactive": {
+            "type": "boolean",
+            "description": "Whether interactive mode was used"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Warning messages"
+          }
+        }
+      },
+      "TemplatesResponse": {
+        "type": "object",
+        "properties": {
+          "templates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Template"
+            }
+          }
+        }
+      },
+      "Template": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Template UUID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Template display name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Template description"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "description": "Unique error code"
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "User-friendly error message"
+          },
+          "technicalDetails": {
+            "type": "string",
+            "description": "Technical explanation"
+          },
+          "recoverySteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Steps to resolve the error"
+          }
+        }
+      }
+    }
+  }
+}

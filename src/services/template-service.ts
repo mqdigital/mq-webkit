@@ -5,11 +5,11 @@ import { z } from 'zod';
 import chalk from 'chalk';
 import { execSync } from 'node:child_process';
 import inquirer from 'inquirer';
-import { ProjectConfig } from '../models/project-config.js';
-import { TemplateConfig } from '../models/template-config.js';
-import { DaisyUIConfigGenerator } from '../utils/daisyui-config-generator.js';
-import { DaisyUIService } from './daisyui-service.js';
-import { ConfigurationService } from './configuration.service.js';
+import { ProjectConfig } from '../models/project-config.ts';
+import { TemplateConfig } from '../models/template.ts';
+import { DaisyUIConfigGenerator } from '../utils/daisyui-config-generator.ts';
+import { DaisyUIService } from './daisyui-service.ts';
+import { ConfigurationService } from './configuration.service.ts';
 
 /**
  * Service for managing project templates and initialization
@@ -197,6 +197,16 @@ export class TemplateService {
 	}
 
 	/**
+	 * Get available templates with names
+	 */
+	getTemplatesWithNames(): Array<{name: string; template: TemplateConfig}> {
+		return Array.from(this.templates.entries()).map(([name, template]) => ({
+			name,
+			template
+		}));
+	}
+
+	/**
 	 * Get template by name or ID
 	 */
 	getTemplate(nameOrId: string): TemplateConfig | undefined {
@@ -270,7 +280,7 @@ export class TemplateService {
 
 			// Create webkit config
 			const webkitConfig = this.createWebkitConfig(projectName, template);
-			writeFileSync(join(targetDir, projectName, 'webkit.config.json'), JSON.stringify(webkitConfig, null, 2));
+			writeFileSync('webkit.config.json', JSON.stringify(webkitConfig, null, 2));
 
 			// Theme setup workflow
 			console.log(chalk.blue('🎨 Setting up theme...'));

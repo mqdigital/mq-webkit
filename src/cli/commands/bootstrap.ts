@@ -59,7 +59,7 @@ export async function bootstrap(projectName?: string, options: any = {}) {
 		const projectPath = await ProgressFeedback.withProgress(
 			async () => {
 				return await RetryHelper.withRetry(
-					() => executeBootstrap(bootstrapConfig, templateService, configService, daisyUIService, healthService, loggingService),
+					() => executeBootstrap(bootstrapConfig, templateService, configService, daisyUIService, healthService, loggingService, options),
 					{
 						context: 'project bootstrap',
 						maxRetries: options.nonInteractive ? 1 : 3,
@@ -247,7 +247,8 @@ async function executeBootstrap(
 	configService: ConfigurationService,
 	daisyUIService: DaisyUIService,
 	healthService: HealthService,
-	loggingService: LoggingService
+	loggingService: LoggingService,
+	options: any = {}
 ): Promise<string> {
 	const targetDir = options.dir || '.';
 	const projectPath = join(process.cwd(), targetDir, config.projectName);

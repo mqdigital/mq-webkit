@@ -1,9 +1,10 @@
 import chalk from 'chalk';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { IntegrationService } from '../../services/integration.service.js';
-import { ErrorHandler, ERROR_CODES } from '../../utils/error-handler.js';
-import { LoggingService, LogCategory } from '../../services/logging.service.js';
+import { IntegrationService } from '../../services/integration.service.ts';
+import { ComponentService } from '../../services/component-service.ts';
+import { ErrorHandler, ERROR_CODES } from '../../utils/error-handler.ts';
+import { LoggingService, LogCategory } from '../../services/logging.service.ts';
 
 /**
  * Page management commands
@@ -128,6 +129,44 @@ async function createPage(pageName: string, options: any, loggingService: Loggin
 		}
 	});
 
+	// Initialize ComponentService to ensure components exist
+	const componentService = new ComponentService(process.cwd(), loggingService);
+
+	// Ensure all requested components exist in the project
+	if (components.length > 0) {
+		console.log(chalk.blue('🔍 Checking components...'));
+
+		for (const component of components) {
+			const componentPath = join(process.cwd(), 'src', 'lib', 'components', `${component}.svelte`);
+
+			if (!existsSync(componentPath)) {
+				console.log(chalk.yellow(`⚠️  Component '${component}' not found, adding it...`));
+
+				try {
+					await componentService.addComponent(component);
+					console.log(chalk.green(`✅ Component '${component}' added successfully`));
+				} catch (error) {
+					loggingService.error(`Failed to add component '${component}'`, {
+						category: LogCategory.COMPONENT_MANAGEMENT,
+						metadata: {
+							component,
+							error: error instanceof Error ? error.message : 'Unknown error'
+						}
+					});
+
+					const formattedError = ErrorHandler.formatError(error as Error, {
+						context: `Adding component '${component}' for page '${pageName}'`,
+						code: 'CLI_003'
+					});
+					ErrorHandler.showError(formattedError);
+					return;
+				}
+			} else {
+				console.log(chalk.green(`✅ Component '${component}' already exists`));
+			}
+		}
+	}
+
 	// Check if page already exists
 	const pagePath = join(process.cwd(), 'src', 'routes', pageName === 'home' ? '+page.svelte' : `${pageName}/+page.svelte`);
 
@@ -241,7 +280,7 @@ async function showPageInfo(pageName: string, loggingService: LoggingService) {
 	console.log('');
 	console.log(chalk.cyan(`Path: ${pagePath}`));
 	console.log(chalk.cyan(`Components: ${components.length > 0 ? components.join(', ') : 'None'}`));
-	console.log(chalk.cyan(`Last modified: ${new Date(existsSync(pagePath) ? require('fs').statSync(pagePath).mtime : Date.now()).toLocaleString()}`));
+	console.log(chalk.cyan(`Last modified: ${new Date(existsSync(pagePath) ? statSync(pagePath).mtime : Date.now()).toLocaleString()}`));
 
 	if (components.length > 0) {
 		console.log('');
@@ -267,12 +306,13 @@ async function showPageInfo(pageName: string, loggingService: LoggingService) {
  */
 function generatePageContent(pageName: string, components: string[], options: any): string {
 	const imports = components.map(comp => {
-		const componentName = comp.charAt(0).toUpperCase() + comp.slice(1);
-		return `import ${componentName} from '../lib/components/${comp}/${componentName}.svelte';`;
+		// Convert component name to proper PascalCase
+		const componentName = comp.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('');
+		return `import ${componentName} from '$lib/components/${comp}.svelte';`;
 	}).join('\n');
 
 	const componentUsage = components.map(comp => {
-		const componentName = comp.charAt(0).toUpperCase() + comp.slice(1);
+		const componentName = comp.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('');
 		return `	<${componentName} />`;
 	}).join('\n');
 
@@ -300,11 +340,11 @@ function findPages(routesDir: string): any[] {
 	const pages: any[] = [];
 
 	const findFiles = (dir: string, basePath = '') => {
-		const files = require('fs').readdirSync(dir);
+		const files = readdirSync(dir);
 
 		files.forEach(file => {
 			const fullPath = join(dir, file);
-			const stat = require('fs').statSync(fullPath);
+			const stat = statSync(fullPath);
 
 			if (stat.isDirectory()) {
 				findFiles(fullPath, join(basePath, file));
@@ -331,7 +371,7 @@ function findPages(routesDir: string): any[] {
  * Extract component imports from page content
  */
 function extractComponentsFromPage(content: string): string[] {
-	const componentRegex = /import\s+(\w+)\s+from\s+['"]\.\.\/lib\/components\/([^\/]+)\/\1\.svelte['"];?/g;
+	const componentRegex = /import\s+(\w+)\s+from\s+['"]\$lib\/components\/([^\.]+)\.svelte['"];?/g;
 	const components: string[] = [];
 	let match;
 

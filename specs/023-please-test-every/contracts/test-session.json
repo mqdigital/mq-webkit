@@ -1,0 +1,297 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Test Session Management Contract",
+    "description": "Contract for managing CLI testing sessions",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/session/start": {
+      "post": {
+        "summary": "Start test session",
+        "description": "Initialize a new testing session for CLI validation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionStartRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Test session started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestSession"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/{sessionId}/complete": {
+      "post": {
+        "summary": "Complete test session",
+        "description": "Mark a test session as completed and generate report",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Test session completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/{sessionId}/status": {
+      "get": {
+        "summary": "Get session status",
+        "description": "Retrieve current status of a test session",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SessionStartRequest": {
+        "type": "object",
+        "required": ["testProjectName"],
+        "properties": {
+          "testProjectName": {
+            "type": "string",
+            "description": "Name of the test project to create",
+            "default": "test-webkit-site"
+          },
+          "commandsToTest": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of commands to test (empty for all)"
+          },
+          "environment": {
+            "type": "object",
+            "properties": {
+              "nodeVersion": {
+                "type": "string"
+              },
+              "cliVersion": {
+                "type": "string"
+              },
+              "workingDirectory": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "TestSession": {
+        "type": "object",
+        "required": ["sessionId", "testProjectName", "startTime", "status"],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "Unique identifier for the test session"
+          },
+          "testProjectName": {
+            "type": "string",
+            "description": "Name of the test project"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the session started"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the session ended"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "running", "completed", "failed"],
+            "description": "Current session status"
+          },
+          "testResults": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of command result IDs"
+          },
+          "environment": {
+            "type": "object",
+            "properties": {
+              "nodeVersion": {
+                "type": "string"
+              },
+              "cliVersion": {
+                "type": "string"
+              },
+              "workingDirectory": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "TestReport": {
+        "type": "object",
+        "required": ["reportId", "sessionId", "generatedAt", "summary", "commandResults", "validationResults"],
+        "properties": {
+          "reportId": {
+            "type": "string",
+            "description": "Unique identifier for the report"
+          },
+          "sessionId": {
+            "type": "string",
+            "description": "Reference to the test session"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the report was generated"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/TestSummary"
+          },
+          "commandResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommandResult"
+            }
+          },
+          "validationResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValidationResult"
+            }
+          },
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recommendations for improvement"
+          }
+        }
+      },
+      "TestSummary": {
+        "type": "object",
+        "required": ["totalCommands", "successfulCommands", "failedCommands", "successRate"],
+        "properties": {
+          "totalCommands": {
+            "type": "integer",
+            "description": "Total number of commands executed"
+          },
+          "successfulCommands": {
+            "type": "integer",
+            "description": "Number of successful commands"
+          },
+          "failedCommands": {
+            "type": "integer",
+            "description": "Number of failed commands"
+          },
+          "successRate": {
+            "type": "number",
+            "format": "float",
+            "description": "Success rate as percentage"
+          },
+          "totalExecutionTime": {
+            "type": "integer",
+            "description": "Total execution time in milliseconds"
+          },
+          "averageExecutionTime": {
+            "type": "number",
+            "format": "float",
+            "description": "Average execution time in milliseconds"
+          },
+          "filesCreated": {
+            "type": "integer",
+            "description": "Total files created"
+          },
+          "filesModified": {
+            "type": "integer",
+            "description": "Total files modified"
+          }
+        }
+      },
+      "SessionStatus": {
+        "type": "object",
+        "required": ["sessionId", "status", "progress"],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "running", "completed", "failed"]
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "currentCommand": {
+                "type": "integer"
+              },
+              "totalCommands": {
+                "type": "integer"
+              },
+              "percentage": {
+                "type": "number",
+                "format": "float"
+              }
+            }
+          },
+          "currentCommand": {
+            "type": "string",
+            "description": "Currently executing command"
+          },
+          "lastUpdate": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}
