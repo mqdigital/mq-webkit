@@ -1,0 +1,42 @@
+name: Mirror to GitLab
+on:
+  repository_dispatch:
+    types: [mirror-to-gitlab]
+  push:
+    branches: [main, master]
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: PERFECT GitLab Mirror
+      env:
+        GITLAB_REPO: ${{ github.event.client_payload.gitlab }}
+        GITLAB_PAT: ${{ secrets.GITLAB_PAT }}
+        GITLAB_URL: https://oauth2:${{ secrets.GITLAB_PAT }}@gitlab.com/${{ github.event.client_payload.gitlab }}.git
+      run: |
+        # 1. Create repo if missing (safe API call)
+        GROUP_PATH="${GITLAB_REPO%/*}"
+        curl -s -X POST -H "PRIVATE-TOKEN: $GITLAB_PAT" \
+          "https://gitlab.com/api/v4/projects" \
+          -d "name=${GITLAB_REPO##*/}" \
+          -d "namespace_id=$(curl -s -H 'PRIVATE-TOKEN: $GITLAB_PAT' \
+            'https://gitlab.com/api/v4/groups/$GROUP_PATH' | jq -r '.id')" \
+          -d "visibility=public" -d "initialize=false" || true
+        
+        # 2. Bare clone GitHub repo (clean slate)
+        git clone --bare . ../temp-mirror
+        cd ../temp-mirror
+        
+        # 3. Add GitLab as remote and FORCE mirror
+        git remote add origin "$GITLAB_URL" || git remote set-url origin "$GITLAB_URL"
+        git push origin --mirror --force
+        
+        cd ..
+        rm -rf temp-mirror
+        
+        echo "✅ PERFECT: $GITLAB_REPO = GitHub state"
